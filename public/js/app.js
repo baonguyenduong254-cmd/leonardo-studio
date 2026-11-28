@@ -44,6 +44,14 @@
       tabArt: "Art Direction",
       tabLinks: "External Sites",
       loadMoreBtn: "Load More",
+      agentSwitcherLabel: "AI Agent Target",
+      includeRefsLabel: "Include Ref URLs",
+      customPortBtn: "Custom Port",
+      nsfwRouteMsg: "NSFW is ON — Venice AI handles unrestricted prompts best.",
+      switchVeniceBtn: "Switch to Venice AI",
+      viewportBtn: "Viewport",
+      sentBrowser: "Prompt + Ref URLs copied! Opening AI Agent tab...",
+      sentElectron: "Injected prompt + Ref URLs into embedded AI Agent!",
     },
     vi: {
       subtitle: "Studio Chỉ đạo Nghệ thuật Local-First",
@@ -85,6 +93,14 @@
       tabArt: "Art Direction",
       tabLinks: "Trang tham khảo",
       loadMoreBtn: "Tải thêm",
+      agentSwitcherLabel: "AI Agent Đích",
+      includeRefsLabel: "Kèm link ảnh Ref",
+      customPortBtn: "Cổng riêng",
+      nsfwRouteMsg: "Đang bật NSFW — nên chuyển sang Venice AI để ít bị chặn.",
+      switchVeniceBtn: "Chuyển sang Venice AI",
+      viewportBtn: "Khung nhúng",
+      sentBrowser: "Đã sao chép Prompt + link ảnh Ref! Đang mở tab AI Agent...",
+      sentElectron: "Đã điền thẳng Prompt + link ảnh Ref vào AI Agent nhúng!",
     },
   };
 
@@ -111,10 +127,24 @@
     history: [],
   };
 
+  var AGENT_URLS = {
+    chatgpt: "https://chatgpt.com/",
+    venice: "https://venice.ai/chat",
+    gemini: "https://gemini.google.com/app",
+  };
+
+  var AGENT_LABELS = {
+    chatgpt: "ChatGPT",
+    venice: "Venice AI",
+    gemini: "Gemini",
+    custom: "Custom Port",
+  };
+
   var registry = null;
   var referenceSources = null;
   var catalogs = { poses: null, outfits: null, portraits: null };
   var activeRefs = { character: null, pose: null, outfit: null };
+  var activeAgent = "chatgpt";
   var activeMarketTab = "poses";
   var activeSubFilter = "all";
   var marketPage = 1;
@@ -143,6 +173,7 @@
     });
     populateArtDirectionSelects();
     renderSelectedRefStrip();
+    updateAgentUi();
     renderSupermarket();
     renderOutput();
   }
@@ -789,8 +820,35 @@
 
     $("toggle-nsfw").addEventListener("change", function (e) {
       state.settings.artDirection.nsfw = e.target.checked;
+      updateAgentUi();
       renderSupermarketGrid();
       schedulePersist();
+    });
+
+    document.querySelectorAll(".agent-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        activeAgent = btn.getAttribute("data-agent");
+        updateAgentUi();
+        navigateWebview();
+      });
+    });
+
+    $("btn-switch-venice").addEventListener("click", function () {
+      activeAgent = "venice";
+      updateAgentUi();
+      navigateWebview();
+    });
+
+    $("btn-send-agent").addEventListener("click", sendToActiveAgent);
+
+    $("btn-toggle-viewport").addEventListener("click", function () {
+      var wrap = $("agent-viewport-wrap");
+      if (wrap) wrap.hidden = !wrap.hidden;
+    });
+
+    $("btn-reload-webview").addEventListener("click", function () {
+      var wv = $("ai-webview");
+      if (wv && typeof wv.reload === "function") wv.reload();
     });
 
     [
@@ -918,6 +976,99 @@
       marketPage += 1;
       renderSupermarketGrid();
     });
+  }
+
+  function getAgentTargetUrl() {
+    if (activeAgent === "custom") {
+      return ($("input-custom-port") && $("input-custom-port").value.trim()) || "http://127.0.0.1:7860";
+    }
+    return AGENT_URLS[activeAgent] || AGENT_URLS.chatgpt;
+  }
+
+  function updateAgentUi() {
+    document.querySelectorAll(".agent-tab").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-agent") === activeAgent);
+    });
+    var customInput = $("input-custom-port");
+    if (customInput) customInput.hidden = activeAgent !== "custom";
+
+    var label = AGENT_LABELS[activeAgent] || "AI Agent";
+    var sendBtn = $("btn-send-agent");
+    if (sendBtn) {
+      sendBtn.textContent = (lang === "vi" ? "Gửi thẳng vào " : "Send to ") + label;
+    }
+
+    var vpTitle = $("viewport-title");
+    if (vpTitle) vpTitle.textContent = "Embedded AI Agent — " + label;
+
+    var banner = $("nsfw-route-banner");
+    if (banner) {
+      var isNsfw = Boolean(state.settings && state.settings.artDirection && state.settings.artDirection.nsfw);
+      banner.hidden = !(isNsfw && activeAgent !== "venice");
+    }
+
+    var isElectron = navigator.userAgent.indexOf("Electron") !== -1;
+    var toggleVp = $("btn-toggle-viewport");
+    if (toggleVp) toggleVp.hidden = !isElectron;
+    var wrap = $("agent-viewport-wrap");
+    if (wrap && isElectron) wrap.hidden = false;
+  }
+
+  function navigateWebview() {
+    var wv = $("ai-webview");
+    if (wv && navigator.userAgent.indexOf("Electron") !== -1) {
+      wv.src = getAgentTargetUrl();
+    }
+  }
+
+  function getSendPayload() {
+    var promptText = ($("prompt-preview") && $("prompt-preview").value.trim()) || "";
+    var includeRefs = $("toggle-include-refs") && $("toggle-include-refs").checked;
+    if (!includeRefs) return promptText;
+
+    var refLines = [];
+    var ch = getActiveAsset("character");
+    var pose = getActiveAsset("pose");
+    var outfit = getActiveAsset("outfit");
+    var chUrl = ch && (ch.fullUrl || ch.heroUrl || ch.portraitUrl || ch.thumbUrl);
+    var poseUrl = pose && (pose.fullUrl || pose.imageUrl || pose.thumbUrl);
+    var outfitUrl = outfit && (outfit.fullUrl || outfit.imageUrl || outfit.thumbUrl);
+
+    if (chUrl) refLines.push("- Character Reference: " + chUrl);
+    if (poseUrl) refLines.push("- Pose Reference: " + poseUrl);
+    if (outfitUrl) refLines.push("- Outfit Reference: " + outfitUrl);
+
+    if (!refLines.length) return promptText;
+    return promptText + "\n\nReference Images:\n" + refLines.join("\n");
+  }
+
+  function sendToActiveAgent() {
+    var payload = getSendPayload();
+    if (!payload) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(payload);
+    }
+
+    var wv = $("ai-webview");
+    var isElectron = navigator.userAgent.indexOf("Electron") !== -1;
+    if (isElectron && wv && typeof wv.executeJavaScript === "function") {
+      var wrap = $("agent-viewport-wrap");
+      if (wrap) wrap.hidden = false;
+      var escaped = JSON.stringify(payload);
+      var injectCode =
+        "(function(){var txt=" +
+        escaped +
+        ";var el=document.querySelector('#prompt-textarea, div[contenteditable=\"true\"], textarea');if(!el)return false;" +
+        "el.focus();if(el.tagName==='TEXTAREA'){el.value=txt;el.dispatchEvent(new Event('input',{bubbles:true}));}" +
+        "else{el.innerText=txt;el.dispatchEvent(new InputEvent('input',{bubbles:true,data:txt}));}" +
+        "setTimeout(function(){var btn=document.querySelector('button[data-testid=\"send-button\"], button[aria-label*=\"Send\"], button[type=\"submit\"]');if(btn&&!btn.disabled)btn.click();},180);return true;})();";
+      wv.executeJavaScript(injectCode);
+      setStatus((I18N[lang] || I18N.en).sentElectron);
+      return;
+    }
+
+    window.open(getAgentTargetUrl(), "_blank", "noopener,noreferrer");
+    setStatus((I18N[lang] || I18N.en).sentBrowser);
   }
 
   function syncArtControlsFromState() {

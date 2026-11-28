@@ -11,7 +11,7 @@
     <div class="brand">
       <span class="brand-badge">LS</span>
       <div>
-        <h1>Leonardo Studio <span class="version-pill">v0.5.0</span></h1>
+        <h1>Leonardo Studio <span class="version-pill">v0.5.1</span></h1>
         <p class="subtitle" data-i18n="subtitle">Local-First Art Direction Studio</p>
       </div>
     </div>
@@ -155,9 +155,32 @@
       <textarea id="prompt-preview" class="prompt-box" rows="12" readonly></textarea>
 
       <div class="row-actions">
-        <button class="btn btn-primary" id="btn-copy-prompt" data-i18n="copyPromptBtn">Copy Prompt</button>
+        <button class="btn btn-secondary" id="btn-copy-prompt" data-i18n="copyPromptBtn">Copy Prompt</button>
         <button class="btn btn-secondary" id="btn-save-history" data-i18n="saveHistoryBtn">Save to History</button>
       </div>
+
+      <div class="agent-box">
+        <div class="field-label-row">
+          <label data-i18n="agentSwitcherLabel">AI Agent Target</label>
+          <label class="toggle-chip"><input type="checkbox" id="toggle-include-refs" checked /> <span data-i18n="includeRefsLabel">Include Ref URLs</span></label>
+        </div>
+        <div class="agent-tabs" id="agent-tabs">
+          <button type="button" class="agent-tab active" data-agent="chatgpt">ChatGPT</button>
+          <button type="button" class="agent-tab" data-agent="venice">Venice AI</button>
+          <button type="button" class="agent-tab" data-agent="gemini">Gemini</button>
+          <button type="button" class="agent-tab" data-agent="custom" data-i18n="customPortBtn">Custom Port</button>
+        </div>
+        <input type="text" id="input-custom-port" value="http://127.0.0.1:7860" hidden />
+        <div class="nsfw-route-banner" id="nsfw-route-banner" hidden>
+          <span data-i18n="nsfwRouteMsg">NSFW is ON — Venice AI handles unrestricted prompts best.</span>
+          <button type="button" class="mini-btn" id="btn-switch-venice" data-i18n="switchVeniceBtn">Switch to Venice AI</button>
+        </div>
+        <div class="agent-send-row">
+          <button type="button" class="btn btn-primary btn-send" id="btn-send-agent">Send to ChatGPT</button>
+          <button type="button" class="btn btn-ghost" id="btn-toggle-viewport" data-i18n="viewportBtn" hidden>Viewport</button>
+        </div>
+      </div>
+
       <p class="status-msg" id="status-msg"></p>
 
       <div class="history-box">
@@ -166,6 +189,14 @@
       </div>
     </section>
   </main>
+
+  <section class="agent-viewport-wrap" id="agent-viewport-wrap" hidden>
+    <div class="panel-header">
+      <h2 id="viewport-title">Embedded AI Agent — ChatGPT</h2>
+      <button type="button" class="btn btn-ghost" id="btn-reload-webview">↻ Reload</button>
+    </div>
+    <webview id="ai-webview" src="https://chatgpt.com/" partition="persist:leonardo-ai" allowpopups></webview>
+  </section>
 
   <section class="supermarket" id="supermarket-section">
     <div class="panel-header market-header">
