@@ -706,47 +706,9 @@ def ensure_storage():
     ensure_dir(UPLOADS_DIR)
     if not os.path.exists(STATE_FILE):
         starter_state = {
-            "characters": [
-                {
-                    "id": "char-starter-1",
-                    "name": "Lyra Frost (Starter)",
-                    "portraitUrl": "",
-                    "heroUrl": "",
-                    "portraitPath": "",
-                    "heroPath": "",
-                    "traits": (
-                        "silver-white shoulder-length hair, ice-blue eyes, "
-                        "calm sharp gaze, pale skin, dark frost-themed fantasy traveler aesthetic"
-                    ),
-                    "notes": "Starter character - replace or add your own Portrait & Hero images.",
-                }
-            ],
-            "poses": [
-                {
-                    "id": "pose-starter-1",
-                    "name": "Heroic 3/4 Over-Shoulder Glance",
-                    "imageUrl": "",
-                    "localPath": "",
-                    "sourceUrl": "https://ai-pose-gallery.pages.dev/",
-                    "description": (
-                        "dynamic three-quarter back view looking over the shoulder toward the camera, "
-                        "chin slightly tilted, weight shifted on front leg, wind-swept silhouette"
-                    ),
-                }
-            ],
-            "outfits": [
-                {
-                    "id": "outfit-starter-1",
-                    "name": "Obsidian Winter Cloak",
-                    "imageUrl": "",
-                    "localPath": "",
-                    "sourceUrl": "",
-                    "description": (
-                        "layered charcoal wool coat with silver frost embroidery, high collar, "
-                        "leather shoulder straps, fitted dark trousers and combat boots"
-                    ),
-                }
-            ],
+            "characters": [],
+            "poses": [],
+            "outfits": [],
             "stylePresets": [],
             "settings": {"artDirection": dict(DEFAULT_ART_DIRECTION)},
             "history": [],
