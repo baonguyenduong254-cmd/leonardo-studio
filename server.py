@@ -1,0 +1,627 @@
+# -*- coding: utf-8 -*-
+from __future__ import print_function, unicode_literals
+
+import base64
+import io
+import json
+import mimetypes
+import os
+import re
+import subprocess
+import sys
+import uuid
+
+try:
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from socketserver import ThreadingMixIn
+    from urllib.parse import parse_qs, unquote, urlparse
+    from urllib.request import Request, urlopen
+except ImportError:
+    from BaseHTTPServer import BaseHTTPRequestHandler, HTTPServer
+    from SocketServer import ThreadingMixIn
+    from urllib import unquote
+    from urllib2 import Request, urlopen
+    from urlparse import parse_qs, urlparse
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PUBLIC_DIR = os.path.join(BASE_DIR, "public")
+DATA_DIR = os.path.join(BASE_DIR, "data")
+UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
+STATE_FILE = os.path.join(DATA_DIR, "studio.json")
+POSE_CATALOG_FILE = os.path.join(DATA_DIR, "pose_catalog.json")
+OUTFIT_CATALOG_FILE = os.path.join(DATA_DIR, "outfit_catalog.json")
+PORTRAIT_CATALOG_FILE = os.path.join(DATA_DIR, "portrait_catalog.json")
+POSE_GALLERY_URL = "https://ai-pose-gallery.pages.dev/"
+ANHAO_BASE = "https://ai-pose-gallery.anhao.app/"
+
+HAIR_MAP = {
+    "\u77ed\u53d1": ("short", "Short Hair"),
+    "\u4e2d\u957f\u53d1": ("medium", "Medium Hair"),
+    "\u4e2d\u53d1": ("medium", "Medium Hair"),
+    "\u957f\u53d1": ("long", "Long Hair"),
+    "\u624e\u53d1": ("updo", "Updo / Tied"),
+    "\u76d8\u53d1": ("updo", "Updo / Tied"),
+}
+
+OUTFIT_DATASETS = [
+    ("fashion", "Fashion", "data/costume-zh.json"),
+    ("anime", "Anime", "data/costume-anime-zh.json"),
+    ("gia", "GIA Anime", "data/costume-gia-anime-zh.json"),
+    ("shisei", "Shisei", "data/costume-shisei-zh.json"),
+]
+
+GLAMOUR_HINTS = (
+    "bikini",
+    "swimsuit",
+    "lingerie",
+    "sexy",
+    "bodysuit",
+    "bunny",
+    "underwear",
+    "bra",
+    "panties",
+    "micro",
+    "sheer",
+    "\u6cf3",
+    "\u5185\u8863",
+    "\u6027\u611f",
+    "\u6bd4\u57fa\u5c3c",
+    "\u60c5\u8da3",
+    "\u5154\u5973\u90ce",
+    "\u540a\u5e26",
+)
+
+LINE_MAP = {
+    "\u5168\u8eab1\u4eba\u30fb\u30bb\u30af\u30b7\u30fc\u7cfb": ("glamour", "Full Body · Glamour"),
+    "\u5168\u8eab1\u4eba\u30fb\u6a19\u6e96\u7cfb": ("standard", "Full Body · Standard"),
+    "\u4e0a\u534a\u8eab1\u4eba": ("upper", "Upper Body"),
+    "2\u4eba\u7d61\u307f": ("duo", "2 Characters"),
+}
+
+CAT_MAP = {
+    "\u7acb\u3061": "Standing",
+    "\u5ea7\u308a": "Sitting",
+    "\u5bdd": "Lying",
+    "\u3057\u3083\u304c\u307f": "Crouching",
+    "\u52d5\u304d": "Action",
+    "\u58c1": "Leaning",
+    "\u632f\u308a\u8fd4\u308a": "Looking Back",
+}
+
+ANGLE_MAP = {
+    "\u6b63\u9762": "Front",
+    "\u4e0a\u304b\u3089": "High Angle",
+    "\u4e0b\u304b\u3089": "Low Angle",
+    "\u6a2a": "Side",
+    "\u659c\u3081": "3/4 Diagonal",
+}
+
+
+def fetch_remote_text(url):
+    """Fetch remote text using curl.exe with urllib fallback."""
+    try:
+        raw = subprocess.check_output(
+            ["curl.exe", "-sSL", "--max-time", "15", url]
+        )
+        return raw.decode("utf-8", "replace")
+    except Exception:
+        req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        resp = urlopen(req, timeout=15)
+        return resp.read().decode("utf-8", "replace")
+
+
+def fetch_pose_gallery_html():
+    return fetch_remote_text(POSE_GALLERY_URL)
+
+
+def build_pose_catalog(force_refresh=False):
+    """Fetch, normalize, and cache the online Pose Supermarket catalog."""
+    ensure_dir(DATA_DIR)
+    if not force_refresh and os.path.exists(POSE_CATALOG_FILE):
+        try:
+            with io.open(POSE_CATALOG_FILE, "r", encoding="utf-8") as f:
+                cached = json.loads(f.read())
+            if isinstance(cached, dict) and cached.get("items"):
+                return cached
+        except Exception:
+            pass
+
+    html = fetch_pose_gallery_html()
+    marker = html.find("const D=")
+    if marker == -1:
+        raise ValueError("Could not locate pose catalog data in gallery HTML")
+    arr_start = html.find("[", marker)
+    if arr_start == -1:
+        raise ValueError("Could not locate pose array start in gallery HTML")
+    raw_items, _ = json.JSONDecoder().raw_decode(html, arr_start)
+    items = []
+    for row in raw_items:
+        line_jp = row.get("\u7cfb\u7d71", "")
+        line_key, line_en = LINE_MAP.get(line_jp, ("standard", line_jp or "Standard"))
+        cat_jp = row.get("\u5206\u985e", "")
+        cat_en = CAT_MAP.get(cat_jp, cat_jp or "Pose")
+        angle_jp = row.get("\u30a2\u30f3\u30b0\u30eb", "")
+        angle_en = ANGLE_MAP.get(angle_jp, angle_jp or "Front")
+        code = row.get("\u30dd\u30fc\u30ba\u756a\u53f7", "")
+        name_jp = row.get("\u30dd\u30fc\u30ba\u540d", "")
+        thumb_rel = row.get("\u30b5\u30e0\u30cd", "")
+        full_rel = row.get("\u539f\u5bf8", "")
+        items.append(
+            {
+                "id": row.get("id", ""),
+                "code": code,
+                "line": line_key,
+                "lineEn": line_en,
+                "category": cat_jp,
+                "categoryEn": cat_en,
+                "name": name_jp,
+                "angle": angle_jp,
+                "angleEn": angle_en,
+                "thumbUrl": POSE_GALLERY_URL + thumb_rel.lstrip("/") if thumb_rel else "",
+                "fullUrl": POSE_GALLERY_URL + full_rel.lstrip("/") if full_rel else "",
+                "isGlamour": line_key == "glamour",
+            }
+        )
+
+    catalog = {
+        "total": len(items),
+        "sourceUrl": POSE_GALLERY_URL,
+        "items": items,
+    }
+    write_utf8(POSE_CATALOG_FILE, json.dumps(catalog, indent=2, ensure_ascii=False))
+    return catalog
+
+
+def build_outfit_catalog(force_refresh=False):
+    """Fetch, normalize, and cache the 1,400+ Outfit Supermarket catalog from ai-pose-gallery.anhao.app."""
+    ensure_dir(DATA_DIR)
+    if not force_refresh and os.path.exists(OUTFIT_CATALOG_FILE):
+        try:
+            with io.open(OUTFIT_CATALOG_FILE, "r", encoding="utf-8") as f:
+                cached = json.loads(f.read())
+            if isinstance(cached, dict) and cached.get("items"):
+                return cached
+        except Exception:
+            pass
+
+    items = []
+    for source_key, source_en, rel_json in OUTFIT_DATASETS:
+        try:
+            raw_text = fetch_remote_text(ANHAO_BASE + rel_json)
+            rows = json.loads(raw_text)
+            if not isinstance(rows, list):
+                continue
+        except Exception:
+            continue
+
+        for row in rows:
+            oid = row.get("id", "")
+            cat = row.get("\u5206\u7c7b", "")
+            name_zh = row.get("\u670d\u88c5\u540d\u79f0", "")
+            kw_en = row.get("\u5173\u952e\u8bcd", "")
+            tags = row.get("\u6807\u7b7e", [])
+            thumb_rel = row.get("\u7f29\u7565\u56fe", "")
+            full_rel = row.get("\u539f\u56fe", "") or row.get("\u9884\u89c8\u56fe", "")
+
+            hay = u"{0} {1} {2}".format(
+                kw_en, name_zh, u" ".join(tags) if isinstance(tags, list) else u""
+            ).lower()
+            is_glamour = any(h in hay for h in GLAMOUR_HINTS)
+
+            display_name = kw_en.strip() if kw_en else (name_zh or oid)
+            if len(display_name) > 54:
+                display_name = display_name[:51].rstrip() + "..."
+
+            items.append(
+                {
+                    "id": "{0}_{1}".format(source_key, oid) if oid else uuid.uuid4().hex[:8],
+                    "code": oid,
+                    "source": source_key,
+                    "sourceEn": source_en,
+                    "category": cat,
+                    "name": display_name,
+                    "nameZh": name_zh,
+                    "description": kw_en or name_zh,
+                    "thumbUrl": ANHAO_BASE + thumb_rel.lstrip("/") if thumb_rel else "",
+                    "fullUrl": ANHAO_BASE + full_rel.lstrip("/") if full_rel else "",
+                    "isGlamour": is_glamour,
+                }
+            )
+
+    catalog = {
+        "total": len(items),
+        "sourceUrl": ANHAO_BASE,
+        "items": items,
+    }
+    if items:
+        write_utf8(OUTFIT_CATALOG_FILE, json.dumps(catalog, indent=2, ensure_ascii=False))
+    return catalog
+
+
+def build_portrait_catalog(force_refresh=False):
+    """Fetch, normalize, and cache the 1,499 CC0 Portrait Supermarket catalog from ai-pose-gallery.anhao.app."""
+    ensure_dir(DATA_DIR)
+    if not force_refresh and os.path.exists(PORTRAIT_CATALOG_FILE):
+        try:
+            with io.open(PORTRAIT_CATALOG_FILE, "r", encoding="utf-8") as f:
+                cached = json.loads(f.read())
+            if isinstance(cached, dict) and cached.get("items"):
+                return cached
+        except Exception:
+            pass
+
+    raw_text = fetch_remote_text(ANHAO_BASE + "data/portrait-zh.json")
+    rows = json.loads(raw_text)
+    if not isinstance(rows, list):
+        raise ValueError("Unexpected portrait catalog format")
+
+    items = []
+    for row in rows:
+        pid = row.get("id", "")
+        hair_zh = row.get("\u53d1\u957f", "")
+        hair_key, hair_en = HAIR_MAP.get(hair_zh, ("other", hair_zh or "Portrait"))
+        section_zh = row.get("\u5206\u533a", "")
+        style_zh = row.get("\u53d1\u578b\u540d\u79f0", "")
+        title_zh = row.get("\u6807\u9898", "") or style_zh or pid
+        thumb_rel = row.get("\u7f29\u7565\u56fe", "")
+        full_rel = row.get("\u539f\u56fe", "")
+        items.append(
+            {
+                "id": "port_{0}".format(pid) if pid else uuid.uuid4().hex[:8],
+                "code": pid,
+                "hair": hair_key,
+                "hairEn": hair_en,
+                "section": section_zh,
+                "name": title_zh,
+                "traits": u"{0} ({1}, {2})".format(hair_en, style_zh, section_zh).strip(),
+                "thumbUrl": ANHAO_BASE + thumb_rel.lstrip("/") if thumb_rel else "",
+                "fullUrl": ANHAO_BASE + full_rel.lstrip("/") if full_rel else "",
+                "popular": bool(row.get("\u70ed\u95e8", False)),
+            }
+        )
+
+    catalog = {
+        "total": len(items),
+        "sourceUrl": ANHAO_BASE,
+        "items": items,
+    }
+    if items:
+        write_utf8(PORTRAIT_CATALOG_FILE, json.dumps(catalog, indent=2, ensure_ascii=False))
+    return catalog
+
+DEFAULT_PORT = int(os.environ.get("STUDIO_PORT", "8765"))
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB
+
+
+class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
+
+
+def ensure_dir(path):
+    if not os.path.isdir(path):
+        os.makedirs(path)
+
+
+def write_utf8(path, text):
+    if isinstance(text, bytes):
+        raw = text
+    else:
+        raw = text.encode("utf-8")
+    with open(path, "wb") as f:
+        f.write(raw)
+
+
+def ensure_storage():
+    """Create local data directories and seed starter state if missing."""
+    ensure_dir(DATA_DIR)
+    ensure_dir(UPLOADS_DIR)
+    if not os.path.exists(STATE_FILE):
+        starter_state = {
+            "characters": [
+                {
+                    "id": "char-starter-1",
+                    "name": "Lyra Frost (Starter)",
+                    "portraitUrl": "",
+                    "heroUrl": "",
+                    "portraitPath": "",
+                    "heroPath": "",
+                    "traits": (
+                        "silver-white shoulder-length hair, ice-blue eyes, "
+                        "calm sharp gaze, pale skin, dark frost-themed fantasy traveler aesthetic"
+                    ),
+                    "notes": "Starter character - replace or add your own Portrait & Hero images.",
+                }
+            ],
+            "poses": [
+                {
+                    "id": "pose-starter-1",
+                    "name": "Heroic 3/4 Over-Shoulder Glance",
+                    "imageUrl": "",
+                    "localPath": "",
+                    "sourceUrl": "https://ai-pose-gallery.pages.dev/",
+                    "description": (
+                        "dynamic three-quarter back view looking over the shoulder toward the camera, "
+                        "chin slightly tilted, weight shifted on front leg, wind-swept silhouette"
+                    ),
+                }
+            ],
+            "outfits": [
+                {
+                    "id": "outfit-starter-1",
+                    "name": "Obsidian Winter Cloak",
+                    "imageUrl": "",
+                    "localPath": "",
+                    "sourceUrl": "",
+                    "description": (
+                        "layered charcoal wool coat with silver frost embroidery, high collar, "
+                        "leather shoulder straps, fitted dark trousers and combat boots"
+                    ),
+                }
+            ],
+            "history": [],
+        }
+        dumped = json.dumps(starter_state, indent=2, ensure_ascii=False)
+        write_utf8(STATE_FILE, dumped)
+
+
+def read_state():
+    """Read current studio state from disk."""
+    ensure_storage()
+    try:
+        with io.open(STATE_FILE, "r", encoding="utf-8") as f:
+            data = json.loads(f.read())
+        if not isinstance(data, dict):
+            raise ValueError("Invalid state root")
+        return {
+            "characters": data.get("characters", []),
+            "poses": data.get("poses", []),
+            "outfits": data.get("outfits", []),
+            "history": data.get("history", []),
+        }
+    except Exception:
+        return {"characters": [], "poses": [], "outfits": [], "history": []}
+
+
+def write_state(payload):
+    """Persist sanitized studio state to disk."""
+    ensure_storage()
+    clean = {
+        "characters": payload.get("characters", []) if isinstance(payload.get("characters"), list) else [],
+        "poses": payload.get("poses", []) if isinstance(payload.get("poses"), list) else [],
+        "outfits": payload.get("outfits", []) if isinstance(payload.get("outfits"), list) else [],
+        "history": payload.get("history", []) if isinstance(payload.get("history"), list) else [],
+    }
+    dumped = json.dumps(clean, indent=2, ensure_ascii=False)
+    write_utf8(STATE_FILE, dumped)
+    return clean
+
+
+def sanitize_filename(name):
+    """Sanitize uploaded filename while keeping extension."""
+    stem, ext = os.path.splitext(name)
+    ext = ext.lower()
+    safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", stem).strip("_") or "asset"
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg"}:
+        ext = ".png"
+    return "{0}_{1}{2}".format(uuid.uuid4().hex[:8], safe_stem[:40], ext)
+
+
+def save_data_url(filename, data_url):
+    """Decode base64 data URL and write image file into data/uploads."""
+    ensure_storage()
+    if "," not in data_url or not data_url.startswith("data:"):
+        raise ValueError("Invalid dataUrl format")
+    header, b64_data = data_url.split(",", 1)
+    raw = base64.b64decode(b64_data.encode("ascii"))
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise ValueError("File exceeds 25 MB limit")
+
+    if "." not in filename:
+        mime_part = header.split(";")[0].replace("data:", "")
+        guessed = mimetypes.guess_extension(mime_part) or ".png"
+        filename = "{0}{1}".format(filename, guessed)
+
+    safe_name = sanitize_filename(filename)
+    target = os.path.join(UPLOADS_DIR, safe_name)
+    with open(target, "wb") as f:
+        f.write(raw)
+    return "/uploads/{0}".format(safe_name), target
+
+
+def is_within_dir(child_path, parent_dir):
+    parent_real = os.path.realpath(parent_dir)
+    child_real = os.path.realpath(child_path)
+    return child_real == parent_real or child_real.startswith(parent_real + os.sep)
+
+
+class StudioHandler(BaseHTTPRequestHandler):
+    """HTTP request handler for the local AI Art Studio MVP."""
+
+    server_version = str("AIArtStudioMVP/0.1")
+
+    def log_message(self, format_str, *args):
+        sys.stderr.write("[studio] {0} - {1}\n".format(self.address_string(), format_str % args))
+
+    def _send_json(self, status, data, extra_headers=None):
+        text = json.dumps(data, ensure_ascii=False)
+        body = text.encode("utf-8") if not isinstance(text, bytes) else text
+        self.send_response(status)
+        self.send_header(str("Content-Type"), str("application/json; charset=utf-8"))
+        self.send_header(str("Content-Length"), str(len(body)))
+        self.send_header(str("Cache-Control"), str("no-store"))
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(str(k), str(v))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_file(self, file_path):
+        if not os.path.exists(file_path) or not os.path.isfile(file_path):
+            self._send_json(404, {"error": "File not found"})
+            return
+        mime, _ = mimetypes.guess_type(file_path)
+        if not mime:
+            mime = "application/octet-stream"
+        if mime.startswith("text/") or mime == "application/javascript":
+            mime = mime + "; charset=utf-8"
+        with open(file_path, "rb") as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header(str("Content-Type"), str(mime))
+        self.send_header(str("Content-Length"), str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _read_json_body(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0 or length > MAX_UPLOAD_BYTES * 2:
+            raise ValueError("Invalid request body size")
+        raw = self.rfile.read(length)
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("JSON body must be an object")
+        return data
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+
+        if path == "/api/state":
+            self._send_json(200, read_state())
+            return
+
+        if path == "/api/pose-catalog":
+            try:
+                qs = parse_qs(parsed.query)
+                force = qs.get("refresh", ["0"])[0] == "1"
+                self._send_json(200, build_pose_catalog(force_refresh=force))
+            except Exception as exc:
+                self._send_json(502, {"error": str(exc), "items": []})
+            return
+
+        if path == "/api/outfit-catalog":
+            try:
+                qs = parse_qs(parsed.query)
+                force = qs.get("refresh", ["0"])[0] == "1"
+                self._send_json(200, build_outfit_catalog(force_refresh=force))
+            except Exception as exc:
+                self._send_json(502, {"error": str(exc), "items": []})
+            return
+
+        if path == "/api/portrait-catalog":
+            try:
+                qs = parse_qs(parsed.query)
+                force = qs.get("refresh", ["0"])[0] == "1"
+                self._send_json(200, build_portrait_catalog(force_refresh=force))
+            except Exception as exc:
+                self._send_json(502, {"error": str(exc), "items": []})
+            return
+
+        if path == "/api/export":
+            state = read_state()
+            self._send_json(
+                200,
+                state,
+                extra_headers={
+                    "Content-Disposition": 'attachment; filename="ai-art-studio-backup.json"'
+                },
+            )
+            return
+
+        if path == "/api/info":
+            self._send_json(
+                200,
+                {
+                    "dataDir": DATA_DIR,
+                    "uploadsDir": UPLOADS_DIR,
+                    "stateFile": STATE_FILE,
+                },
+            )
+            return
+
+        if path.startswith("/uploads/"):
+            rel = path[len("/uploads/"):]
+            candidate = os.path.join(UPLOADS_DIR, rel)
+            if not is_within_dir(candidate, UPLOADS_DIR):
+                self._send_json(403, {"error": "Forbidden"})
+                return
+            self._send_file(candidate)
+            return
+
+        rel_static = "index.html" if path in {"", "/"} else path.lstrip("/")
+        candidate = os.path.join(PUBLIC_DIR, rel_static)
+        if not is_within_dir(candidate, PUBLIC_DIR):
+            self._send_json(403, {"error": "Forbidden"})
+            return
+        if not os.path.exists(candidate) and "." not in rel_static:
+            candidate = os.path.join(PUBLIC_DIR, "index.html")
+        self._send_file(candidate)
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+
+        if path == "/api/state":
+            try:
+                body = self._read_json_body()
+                saved = write_state(body)
+                self._send_json(200, {"ok": True, "state": saved})
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
+
+        if path == "/api/upload":
+            try:
+                body = self._read_json_body()
+                filename = body.get("filename") or "image.png"
+                data_url = body.get("dataUrl") or ""
+                url, abs_path = save_data_url(filename, data_url)
+                self._send_json(200, {"ok": True, "url": url, "path": abs_path})
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
+
+        if path == "/api/open-folder":
+            ensure_storage()
+            try:
+                if hasattr(os, "startfile"):
+                    os.startfile(UPLOADS_DIR)
+                self._send_json(200, {"ok": True, "path": UPLOADS_DIR})
+            except Exception as exc:
+                self._send_json(500, {"error": str(exc)})
+            return
+
+        self._send_json(404, {"error": "Unknown endpoint"})
+
+
+def start_server():
+    """Start local HTTP server on DEFAULT_PORT, falling back to DEFAULT_PORT + 1 if busy."""
+    ensure_storage()
+    ports = [DEFAULT_PORT, DEFAULT_PORT + 1]
+    server = None
+    bound_port = None
+    for port in ports:
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", port), StudioHandler)
+            bound_port = port
+            break
+        except OSError:
+            continue
+
+    if server is None or bound_port is None:
+        raise RuntimeError("Could not bind to ports {0}".format(ports))
+
+    print("AI Art Studio MVP running at http://127.0.0.1:{0}".format(bound_port))
+    print("Local data directory: {0}".format(DATA_DIR))
+    sys.stdout.flush()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down AI Art Studio MVP...")
+        sys.stdout.flush()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    start_server()

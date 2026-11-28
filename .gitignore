@@ -1,0 +1,9 @@
+node_modules/
+.runtime/
+dist/
+data/uploads/
+data/*_catalog.json
+data/studio.json
+*.log
+__pycache__/
+*.pyc

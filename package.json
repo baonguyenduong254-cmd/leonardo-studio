@@ -1,0 +1,12 @@
+{
+  "name": "leonardo-studio",
+  "version": "0.3.0",
+  "description": "Leonardo Studio — Local-first AI Art Studio with embedded ChatGPT, Venice AI, Gemini, and Pose Supermarket.",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}
