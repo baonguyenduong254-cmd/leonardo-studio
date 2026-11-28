@@ -11,7 +11,7 @@
     <div class="brand">
       <span class="brand-badge">LS</span>
       <div>
-        <h1>Leonardo Studio <span class="version-pill">v0.4.1</span></h1>
+        <h1>Leonardo Studio <span class="version-pill">v0.5.0</span></h1>
         <p class="subtitle" data-i18n="subtitle">Local-First Art Direction Studio</p>
       </div>
     </div>
@@ -34,6 +34,8 @@
           <label class="toggle-chip warn"><input type="checkbox" id="toggle-nsfw" /> <span>NSFW</span></label>
         </div>
       </div>
+
+      <div class="ref-strip" id="selected-ref-strip"></div>
 
       <div class="field-group">
         <div class="field-label-row">
@@ -165,18 +167,32 @@
     </section>
   </main>
 
-  <section class="ref-hub" id="reference-hub">
-    <div class="panel-header">
+  <section class="supermarket" id="supermarket-section">
+    <div class="panel-header market-header">
       <div>
-        <h2 data-i18n="refHubTitle">Artist Reference &amp; GitHub Style Hub</h2>
-        <p class="subtitle" data-i18n="refHubSubtitle">Curated free pose, anatomy, lighting, color palette, and GitHub style resources.</p>
+        <h2 data-i18n="marketTitle">All-in-One Visual Supermarket</h2>
+        <p class="subtitle" data-i18n="marketSubtitle">Click any Portrait, Pose, Outfit, or Art Direction card below to apply it straight into your prompt.</p>
       </div>
-      <div class="ref-controls">
-        <input type="text" id="ref-search" class="ref-search" placeholder="Filter references..." />
+      <div class="market-actions">
+        <input type="text" id="market-search" class="market-search" placeholder="Search assets, poses, outfits, styles..." />
+        <button class="btn btn-ghost" id="btn-refresh-catalog" title="Refresh catalog">↻</button>
       </div>
     </div>
-    <div class="ref-cats" id="ref-categories"></div>
-    <div class="ref-grid" id="ref-grid"></div>
+
+    <div class="market-tabs" id="market-tabs">
+      <button class="market-tab active" data-tab="poses"><span data-i18n="tabPoses">Poses</span> <span class="tab-count" id="count-poses">1,439</span></button>
+      <button class="market-tab" data-tab="outfits"><span data-i18n="tabOutfits">Outfits</span> <span class="tab-count" id="count-outfits">3,224</span></button>
+      <button class="market-tab" data-tab="portraits"><span data-i18n="tabPortraits">Portraits</span> <span class="tab-count" id="count-portraits">1,499</span></button>
+      <button class="market-tab" data-tab="art"><span data-i18n="tabArt">Art Direction</span> <span class="tab-count" id="count-art">67</span></button>
+      <button class="market-tab" data-tab="links"><span data-i18n="tabLinks">External Sites</span> <span class="tab-count" id="count-links">19</span></button>
+    </div>
+
+    <div class="market-subfilters" id="market-subfilters"></div>
+    <div class="market-status" id="market-status"></div>
+    <div class="market-grid" id="market-grid"></div>
+    <div class="load-more-wrap" id="load-more-wrap" hidden>
+      <button class="btn btn-secondary" id="btn-load-more" data-i18n="loadMoreBtn">Load More</button>
+    </div>
   </section>
 
   <script src="/js/prompt-compiler.js"></script>

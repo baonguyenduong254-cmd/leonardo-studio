@@ -13,7 +13,8 @@
 ### Overview
 **Leonardo Studio** (`v0.4.0`) is a desktop & local-web **Art Direction Studio** designed for creators who want a **0-API-cost** workflow using their existing **ChatGPT**, **Venice AI**, or **Gemini** chat subscriptions—controlling not only **Character + Pose + Outfit + Scene**, but also **Drawing Medium**, **Linework**, **Shading**, and **Color Grading** as four independent visual systems.
 
-### Art Direction Architecture (`v0.4.1`)
+### Art Direction & Visual Supermarket (`v0.5.0`)
+- **All-in-One Visual Supermarket** (`public/js/app.js`): Browse and 1-click select thumbnail cards directly inside the studio across **1,439 Poses**, **3,224 Outfits**, **1,499 CC0 Portraits**, and **67 Art Direction Presets** (`Styles`, `Drawing Medium`, `Linework`, `Shading`, `Color Grading`, `Lighting`)—plus an `External Sites` tab for quick reference links.
 - **67 Curated Presets across 4 Independent Visual Systems** (`public/data/art-direction-presets.json`, enriched from open-source GitHub style taxonomies like `twri/sdxl_prompt_styler` and `willwulfken/MidJourney-Styles-and-Keywords-Reference`):
   1. **Base Styles (16):** `2.5D Semi-Real`, `2.5D Anime CG`, `Photorealistic`, `UE5 / 3D Render`, `Manhwa / Webtoon`, `Painterly Fantasy`, `90s Retro Cel`, `Cyberpunk`, `Art Nouveau`, `Ukiyo-e Woodblock`, `Graphic Noir Comic`, `Pastoral Anime`, `AAA Game Concept Art`, `Classical Baroque`, `Fashion Editorial`, `Retro Pixel Art`.
   2. **Drawing Medium (12):** `Model Native`, `Graphite Pencil`, `Colored Pencil`, `Digital Hand-Painted`, `Traditional Ink`, `Watercolor`, `Oil Painting`, `Marker Illustration`, `Charcoal Sketch`, `Gouache Painting`, `Sumi-e Ink Wash`, `Woodcut / Linocut Print`.
