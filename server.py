@@ -6,9 +6,11 @@ import io
 import json
 import mimetypes
 import os
+import random
 import re
 import subprocess
 import sys
+import time
 import uuid
 
 try:
@@ -228,6 +230,219 @@ def call_director_llm(payload):
     except (KeyError, IndexError, TypeError):
         raise ValueError("Provider response did not contain a chat completion")
     return {"content": content, "model": data.get("model", model)}
+
+
+def save_generated_bytes(raw_bytes, ext=".png", prefix="gen"):
+    """Persist generated image bytes into data/uploads and return URL + absolute path."""
+    ensure_storage()
+    if not ext.startswith("."):
+        ext = "." + ext
+    safe_name = "{0}_{1}_{2}{3}".format(prefix, int(time.time()), uuid.uuid4().hex[:6], ext.lower())
+    target = os.path.join(UPLOADS_DIR, safe_name)
+    with open(target, "wb") as f:
+        f.write(raw_bytes)
+    return "/uploads/{0}".format(safe_name), target
+
+
+def _normalize_base_url(base_url):
+    base = str(base_url or "").strip().rstrip("/")
+    parsed = urlparse(base)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Remote URL must start with http:// or https://")
+    return base
+
+
+def fetch_comfyui_models(base_url):
+    """Fetch installed checkpoint filenames from a local or Colab ComfyUI instance."""
+    base = _normalize_base_url(base_url)
+    req = Request(base + "/object_info/CheckpointLoaderSimple", headers={"User-Agent": "LeonardoStudio/0.8"})
+    resp = urlopen(req, timeout=20)
+    info = json.loads(resp.read().decode("utf-8", "replace"))
+    ckpt_list = info["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"][0]
+    return {"ok": True, "models": list(ckpt_list)}
+
+
+def build_comfyui_workflow(prompt, negative_prompt="", checkpoint="", width=832, height=1216, steps=24, cfg=5.5, seed=None):
+    """Build a clean ComfyUI API prompt graph for SDXL / FLUX checkpoints."""
+    use_seed = int(seed) if seed not in (None, "", -1) else random.randint(1, 2**31 - 1)
+    ckpt = checkpoint or "juggernautXL_v9.safetensors"
+    neg = negative_prompt or "lowres, blurry, bad anatomy, extra fingers, watermark, text, signature"
+    sampler_name = "euler"
+    scheduler = "normal"
+    return {
+        "3": {
+            "class_type": "KSampler",
+            "inputs": {
+                "seed": use_seed,
+                "steps": max(1, min(60, int(steps))),
+                "cfg": float(cfg),
+                "sampler_name": sampler_name,
+                "scheduler": scheduler,
+                "denoise": 1.0,
+                "model": ["4", 0],
+                "positive": ["6", 0],
+                "negative": ["7", 0],
+                "latent_image": ["5", 0],
+            },
+        },
+        "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ckpt}},
+        "5": {"class_type": "EmptyLatentImage", "inputs": {"width": int(width), "height": int(height), "batch_size": 1}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["4", 1]}},
+        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["4", 1]}},
+        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["4", 2]}},
+        "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "LeonardoStudio", "images": ["8", 0]}},
+    }
+
+
+def generate_via_comfyui(payload):
+    """Submit workflow to remote/Colab ComfyUI, poll history, and save output PNG."""
+    base = _normalize_base_url(payload.get("baseUrl"))
+    prompt = str(payload.get("prompt") or "").strip()
+    if not prompt:
+        raise ValueError("Prompt is required")
+    checkpoint = str(payload.get("checkpoint") or "").strip()
+    if not checkpoint:
+        models_info = fetch_comfyui_models(base)
+        models = models_info.get("models") or []
+        if not models:
+            raise ValueError("No checkpoints found in ComfyUI models/checkpoints")
+        checkpoint = models[0]
+
+    workflow = build_comfyui_workflow(
+        prompt=prompt,
+        negative_prompt=str(payload.get("negativePrompt") or ""),
+        checkpoint=checkpoint,
+        width=int(payload.get("width") or 832),
+        height=int(payload.get("height") or 1216),
+        steps=int(payload.get("steps") or 24),
+        cfg=float(payload.get("cfg") or 5.5),
+        seed=payload.get("seed"),
+    )
+    client_id = uuid.uuid4().hex
+    req_body = json.dumps({"prompt": workflow, "client_id": client_id}).encode("utf-8")
+    req = Request(
+        base + "/prompt",
+        data=req_body,
+        headers={"Content-Type": "application/json", "User-Agent": "LeonardoStudio/0.8"},
+    )
+    resp = urlopen(req, timeout=30)
+    queued = json.loads(resp.read().decode("utf-8", "replace"))
+    prompt_id = queued.get("prompt_id")
+    if not prompt_id:
+        raise ValueError("ComfyUI did not return prompt_id")
+
+    deadline = time.time() + 180
+    image_meta = None
+    while time.time() < deadline:
+        time.sleep(1.2)
+        h_req = Request(base + "/history/" + prompt_id, headers={"User-Agent": "LeonardoStudio/0.8"})
+        h_resp = urlopen(h_req, timeout=15)
+        hist = json.loads(h_resp.read().decode("utf-8", "replace"))
+        entry = hist.get(prompt_id)
+        if not entry:
+            continue
+        outputs = entry.get("outputs") or {}
+        for node_out in outputs.values():
+            imgs = node_out.get("images") or []
+            if imgs:
+                image_meta = imgs[0]
+                break
+        if image_meta:
+            break
+
+    if not image_meta:
+        raise ValueError("Timed out waiting for ComfyUI render")
+
+    fname = image_meta.get("filename", "output.png")
+    subfolder = image_meta.get("subfolder", "")
+    ftype = image_meta.get("type", "output")
+    view_url = "{0}/view?filename={1}&subfolder={2}&type={3}".format(base, fname, subfolder, ftype)
+    raw = urlopen(Request(view_url, headers={"User-Agent": "LeonardoStudio/0.8"}), timeout=30).read()
+    _, ext = os.path.splitext(fname)
+    url, abs_path = save_generated_bytes(raw, ext=ext or ".png", prefix="comfy")
+    return {"ok": True, "provider": "comfyui", "url": url, "path": abs_path, "checkpoint": checkpoint}
+
+
+def generate_via_hf_space(payload):
+    """Generate an image for free on a public Hugging Face Space via gradio_client."""
+    try:
+        from gradio_client import Client
+    except ImportError:
+        raise RuntimeError("gradio_client is not installed. Run: pip install gradio_client")
+
+    space = str(payload.get("space") or "black-forest-labs/FLUX.1-schnell").strip()
+    prompt = str(payload.get("prompt") or "").strip()
+    if not prompt:
+        raise ValueError("Prompt is required")
+    width = int(payload.get("width") or 768)
+    height = int(payload.get("height") or 1024)
+    steps = max(1, min(12, int(payload.get("steps") or 4)))
+
+    client = Client(space)
+    try:
+        res = client.predict(
+            prompt=prompt,
+            seed=0,
+            randomize_seed=True,
+            width=width,
+            height=height,
+            num_inference_steps=steps,
+            api_name="/infer",
+        )
+    except Exception:
+        res = client.predict(prompt, 0, True, width, height, steps, api_name="/infer")
+
+    img_path = None
+    if isinstance(res, (list, tuple)) and res:
+        first = res[0]
+        if isinstance(first, dict):
+            img_path = first.get("path") or first.get("url")
+        elif isinstance(first, str):
+            img_path = first
+    elif isinstance(res, dict):
+        img_path = res.get("path") or res.get("url")
+    elif isinstance(res, str):
+        img_path = res
+
+    if not img_path or not os.path.exists(img_path):
+        raise ValueError("Hugging Face Space did not return a local image file")
+
+    with open(img_path, "rb") as f:
+        raw = f.read()
+    _, ext = os.path.splitext(img_path)
+    url, abs_path = save_generated_bytes(raw, ext=ext or ".png", prefix="hf")
+    return {"ok": True, "provider": "hf_space", "url": url, "path": abs_path, "space": space}
+
+
+def generate_via_cloudflare(payload):
+    """Generate an image using Cloudflare Workers AI free tier (@cf/black-forest-labs/flux-1-schnell)."""
+    account_id = str(payload.get("accountId") or "").strip()
+    api_token = str(payload.get("apiToken") or "").strip()
+    prompt = str(payload.get("prompt") or "").strip()
+    if not account_id or not api_token:
+        raise ValueError("Cloudflare Account ID and API Token are required")
+    if not prompt:
+        raise ValueError("Prompt is required")
+
+    endpoint = "https://api.cloudflare.com/client/v4/accounts/{0}/ai/run/@cf/black-forest-labs/flux-1-schnell".format(account_id)
+    body = json.dumps({"prompt": prompt, "steps": max(1, min(8, int(payload.get("steps") or 4)))}).encode("utf-8")
+    req = Request(
+        endpoint,
+        data=body,
+        headers={
+            "Authorization": "Bearer " + api_token,
+            "Content-Type": "application/json",
+            "User-Agent": "LeonardoStudio/0.8",
+        },
+    )
+    resp = urlopen(req, timeout=60)
+    data = json.loads(resp.read().decode("utf-8", "replace"))
+    b64_img = ((data.get("result") or {}).get("image")) or ""
+    if not b64_img:
+        raise ValueError("Cloudflare AI did not return an image")
+    raw = base64.b64decode(b64_img)
+    url, abs_path = save_generated_bytes(raw, ext=".png", prefix="cf")
+    return {"ok": True, "provider": "cloudflare", "url": url, "path": abs_path}
 
 
 def build_pose_catalog(force_refresh=False):
@@ -687,6 +902,15 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(502, {"error": str(exc), "items": []})
             return
 
+        if path == "/api/comfyui/models":
+            qs = parse_qs(parsed.query)
+            base_url = qs.get("baseUrl", [""])[0]
+            try:
+                self._send_json(200, fetch_comfyui_models(base_url))
+            except Exception as exc:
+                self._send_json(502, {"ok": False, "error": str(exc), "models": []})
+            return
+
         if path == "/api/image-proxy":
             qs = parse_qs(parsed.query)
             target = qs.get("url", [""])[0]
@@ -773,6 +997,21 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(200, call_director_llm(body))
             except Exception as exc:
                 self._send_json(502, {"error": str(exc)})
+            return
+
+        if path == "/api/generate":
+            try:
+                body = self._read_json_body()
+                provider = str(body.get("provider") or "hf_space").strip()
+                if provider == "comfyui":
+                    result = generate_via_comfyui(body)
+                elif provider == "cloudflare":
+                    result = generate_via_cloudflare(body)
+                else:
+                    result = generate_via_hf_space(body)
+                self._send_json(200, result)
+            except Exception as exc:
+                self._send_json(502, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/open-folder":

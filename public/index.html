@@ -17,7 +17,7 @@
         <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55"/>
       </svg>
       <span class="app-title">Leonardo Studio</span>
-      <span class="fluent-badge">v0.7.0</span>
+      <span class="fluent-badge">v0.8.0</span>
     </div>
 
     <div class="win-titlebar-controls">
@@ -333,40 +333,132 @@
               </div>
             </div>
 
-            <!-- Integrated AI Chat Dock -->
+            <!-- Right Bottom Dock: Generate (0đ) & Integrated AI Chat -->
             <div class="fluent-card chat-pane">
-              <div class="card-head">
-                <div>
-                  <h2 data-i18n="chatTitle">Integrated AI Chat</h2>
-                  <p class="card-sub" id="chat-mode-sub">Electron Webview / Browser Bridge</p>
+              <div class="dock-tabs">
+                <button type="button" class="dock-tab active" data-dock-tab="generate" data-i18n="dockTabGen">✦ Generate (0đ)</button>
+                <button type="button" class="dock-tab" data-dock-tab="chat" data-i18n="dockTabChat">💬 AI Chat</button>
+              </div>
+
+              <!-- TAB A: DIRECT 0đ IMAGE GENERATION -->
+              <div class="dock-panel active" id="dock-panel-generate">
+                <div class="gen-providers">
+                  <button type="button" class="filter-pill active" data-gen-provider="comfyui">ComfyUI (Colab)</button>
+                  <button type="button" class="filter-pill" data-gen-provider="hf_space">HF ZeroGPU (0đ)</button>
+                  <button type="button" class="filter-pill" data-gen-provider="cloudflare">Cloudflare Free</button>
                 </div>
-                <button type="button" class="win-mini-btn" id="btn-reload-webview" title="Reload chat">↻</button>
+
+                <!-- ComfyUI (Colab) Config -->
+                <div class="gen-cfg" id="cfg-gen-comfyui">
+                  <div class="row-gap">
+                    <input type="text" id="gen-comfy-url" class="win-input" placeholder="https://xxxx.trycloudflare.com or http://127.0.0.1:8188" />
+                    <button type="button" class="win-btn" id="btn-comfy-connect" data-i18n="connectBtn">Connect</button>
+                  </div>
+                  <div class="art-grid">
+                    <div class="field">
+                      <label for="gen-comfy-ckpt" data-i18n="ckptLabel">Checkpoint</label>
+                      <select id="gen-comfy-ckpt" class="win-select"></select>
+                    </div>
+                    <div class="field">
+                      <label for="gen-size" data-i18n="sizeLabel">Size</label>
+                      <select id="gen-size" class="win-select">
+                        <option value="832x1216">832×1216 (Portrait)</option>
+                        <option value="1024x1024">1024×1024 (Square)</option>
+                        <option value="1216x832">1216×832 (Landscape)</option>
+                        <option value="768x1024">768×1024 (Fast)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="gen-steps">Steps</label>
+                      <input type="number" id="gen-steps" class="win-input" value="24" min="1" max="50" />
+                    </div>
+                    <div class="field">
+                      <label for="gen-cfg">CFG</label>
+                      <input type="number" id="gen-cfg" class="win-input" value="5.5" min="1" max="15" step="0.5" />
+                    </div>
+                  </div>
+                  <input type="text" id="gen-neg" class="win-input" placeholder="Negative prompt (optional)" value="lowres, blurry, bad anatomy, extra fingers, watermark, text" />
+                  <p class="card-sub" data-i18n="colabHint">Colab notebook included: colab/Leonardo_Studio_ComfyUI_Colab.ipynb</p>
+                </div>
+
+                <!-- HF ZeroGPU Config -->
+                <div class="gen-cfg" id="cfg-gen-hf" hidden>
+                  <div class="art-grid">
+                    <div class="field">
+                      <label for="gen-hf-space">Hugging Face Space</label>
+                      <input type="text" id="gen-hf-space" class="win-input" value="black-forest-labs/FLUX.1-schnell" />
+                    </div>
+                    <div class="field">
+                      <label for="gen-hf-steps">Steps (1–12)</label>
+                      <input type="number" id="gen-hf-steps" class="win-input" value="4" min="1" max="12" />
+                    </div>
+                  </div>
+                  <p class="card-sub" data-i18n="hfHint">Free ZeroGPU public inference (no API key required, rate-limited by HF).</p>
+                </div>
+
+                <!-- Cloudflare Free Config -->
+                <div class="gen-cfg" id="cfg-gen-cf" hidden>
+                  <div class="art-grid">
+                    <div class="field">
+                      <label for="gen-cf-account">Account ID</label>
+                      <input type="text" id="gen-cf-account" class="win-input" placeholder="Cloudflare Account ID" />
+                    </div>
+                    <div class="field">
+                      <label for="gen-cf-token">API Token</label>
+                      <input type="password" id="gen-cf-token" class="win-input" placeholder="Workers AI Token" />
+                    </div>
+                  </div>
+                  <p class="card-sub" data-i18n="cfHint">10,000 Neurons/day free (~170 FLUX images/day).</p>
+                </div>
+
+                <button type="button" class="win-btn primary full-width" id="btn-generate-img" data-i18n="genBtn">✦ Generate Image (0đ)</button>
+
+                <div class="gen-output" id="gen-output">
+                  <div class="gen-placeholder" id="gen-placeholder" data-i18n="genPlaceholder">Generated image will appear here and save to data/uploads/.</div>
+                  <img id="gen-result-img" class="gen-result-img" alt="Generated output" hidden />
+                  <div class="row-between" id="gen-result-actions" hidden>
+                    <a id="btn-gen-download" class="win-mini-btn" download>Download</a>
+                    <a id="btn-gen-open" class="win-mini-btn" target="_blank" rel="noopener noreferrer">Open Full ↗</a>
+                    <button type="button" class="win-mini-btn" id="btn-gen-save-hist" data-i18n="saveHistoryBtn">Save</button>
+                  </div>
+                </div>
               </div>
 
-              <div class="agent-bar">
-                <button type="button" class="agent-pill active" data-agent="chatgpt">ChatGPT</button>
-                <button type="button" class="agent-pill" data-agent="venice">Venice AI</button>
-                <button type="button" class="agent-pill" data-agent="gemini">Gemini</button>
-                <button type="button" class="agent-pill" data-agent="custom" data-i18n="customPortBtn">Custom</button>
-              </div>
+              <!-- TAB B: INTEGRATED AI CHAT -->
+              <div class="dock-panel" id="dock-panel-chat">
+                <div class="card-head">
+                  <div>
+                    <h2 data-i18n="chatTitle">Integrated AI Chat</h2>
+                    <p class="card-sub" id="chat-mode-sub">Electron Webview / Browser Bridge</p>
+                  </div>
+                  <button type="button" class="win-mini-btn" id="btn-reload-webview" title="Reload chat">↻</button>
+                </div>
 
-              <input type="text" id="input-custom-port" class="win-input" value="http://127.0.0.1:7860" hidden />
+                <div class="agent-bar">
+                  <button type="button" class="agent-pill active" data-agent="chatgpt">ChatGPT</button>
+                  <button type="button" class="agent-pill" data-agent="venice">Venice AI</button>
+                  <button type="button" class="agent-pill" data-agent="gemini">Gemini</button>
+                  <button type="button" class="agent-pill" data-agent="custom" data-i18n="customPortBtn">Custom</button>
+                </div>
 
-              <div class="send-options">
-                <label class="win-check-chip"><input type="checkbox" id="toggle-attach-images" checked /> <span data-i18n="attachImagesLabel">Paste Ref Images</span></label>
-                <label class="win-check-chip"><input type="checkbox" id="toggle-include-urls" checked /> <span data-i18n="includeRefsLabel">Include Ref URLs</span></label>
-              </div>
+                <input type="text" id="input-custom-port" class="win-input" value="http://127.0.0.1:7860" hidden />
 
-              <button type="button" class="win-btn primary full-width" id="btn-send-agent">Paste &amp; Send to ChatGPT</button>
+                <div class="send-options">
+                  <label class="win-check-chip"><input type="checkbox" id="toggle-attach-images" checked /> <span data-i18n="attachImagesLabel">Paste Ref Images</span></label>
+                  <label class="win-check-chip"><input type="checkbox" id="toggle-include-urls" checked /> <span data-i18n="includeRefsLabel">Include Ref URLs</span></label>
+                </div>
 
-              <div class="chat-viewport">
-                <webview id="ai-webview" src="https://chatgpt.com/" partition="persist:leonardo-ai" allowpopups hidden></webview>
-                <div class="browser-bridge-card" id="browser-bridge-card">
-                  <div class="bridge-icon">💬</div>
-                  <strong id="bridge-agent-name">ChatGPT</strong>
-                  <p data-i18n="bridgeHint">Running in Web Browser mode. Click Paste &amp; Send above to copy the prompt + URLs and open the AI chat tab, or run Desktop Mode (Electron) for an embedded live chat pane.</p>
-                  <button type="button" class="win-btn" id="btn-open-agent-tab" data-i18n="openTabBtn">Open Chat Tab ↗</button>
-                  <div class="bridge-ref-images" id="bridge-ref-images"></div>
+                <button type="button" class="win-btn primary full-width" id="btn-send-agent">Paste &amp; Send to ChatGPT</button>
+
+                <div class="chat-viewport">
+                  <webview id="ai-webview" src="https://chatgpt.com/" partition="persist:leonardo-ai" allowpopups hidden></webview>
+                  <div class="browser-bridge-card" id="browser-bridge-card">
+                    <div class="bridge-icon">💬</div>
+                    <strong id="bridge-agent-name">ChatGPT</strong>
+                    <p data-i18n="bridgeHint">Running in Web Browser mode. Click Paste &amp; Send above to copy the prompt + URLs and open the AI chat tab, or run Desktop Mode (Electron) for an embedded live chat pane.</p>
+                    <button type="button" class="win-btn" id="btn-open-agent-tab" data-i18n="openTabBtn">Open Chat Tab ↗</button>
+                    <div class="bridge-ref-images" id="bridge-ref-images"></div>
+                  </div>
                 </div>
               </div>
             </div>

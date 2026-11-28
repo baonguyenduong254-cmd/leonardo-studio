@@ -13,6 +13,12 @@
 ### Overview
 **Leonardo Studio** (`v0.4.0`) is a desktop & local-web **Art Direction Studio** designed for creators who want a **0-API-cost** workflow using their existing **ChatGPT**, **Venice AI**, or **Gemini** chat subscriptions—controlling not only **Character + Pose + Outfit + Scene**, but also **Drawing Medium**, **Linework**, **Shading**, and **Color Grading** as four independent visual systems.
 
+### Zero-Cost Direct Image Generation (`v0.8.0`)
+- **`✦ Generate (0đ)` Dock Tab** (`server.py` `/api/generate`, `/api/comfyui/models`):
+  - **ComfyUI (Google Colab / Kaggle):** Included 1-click notebook [Leonardo_Studio_ComfyUI_Colab.ipynb](colab/Leonardo_Studio_ComfyUI_Colab.ipynb) that launches ComfyUI (`Juggernaut XL`, `Illustrious XL`, `Pony V6 XL`, or `FLUX.1-schnell`) with a public `trycloudflare.com` URL. Paste the URL into Leonardo Studio to render directly into `data/uploads/`.
+  - **Hugging Face ZeroGPU (`gradio_client`):** Keyless free `FLUX.1-schnell` generation on public ZeroGPU Spaces.
+  - **Cloudflare Workers AI Free Tier:** 10,000 Neurons/day free (~170 FLUX images/day).
+
 ### Windows 11 Fluent 3-Phase Studio & Unfiltered Supermarket (`v0.7.0`)
 - **3-Phase Guided Pipeline** (`public/index.html`, `public/js/app.js`):
   1. **Phase 1 — Character Identity & Silhouette:** Build your character from Name, Age, Hair, Eyes, and Body Silhouette (`Slender`, `Athletic`, `Curvy / Hourglass`, `Tall Regal`, `Petite Adult`, `Muscular`), upload a custom face, or pick from **1,499 CC0 Portraits**.

@@ -711,7 +711,82 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Integrated AI Chat */
+/* Integrated AI Chat & 0đ Generate Dock */
+.dock-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.dock-tab {
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-sec);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dock-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.dock-panel {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dock-panel.active {
+  display: flex;
+}
+
+.gen-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.gen-cfg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gen-output {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 210px;
+  justify-content: center;
+  align-items: center;
+}
+
+.gen-placeholder {
+  font-size: 11.5px;
+  color: var(--text-sec);
+  text-align: center;
+  padding: 20px;
+}
+
+.gen-result-img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
 .agent-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

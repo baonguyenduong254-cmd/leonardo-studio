@@ -3,6 +3,7 @@
 
   var PAGE_SIZE = 48;
   var LLM_STORAGE_KEY = "leonardo_director_llm";
+  var GEN_STORAGE_KEY = "leonardo_gen_cfg";
   var AGENT_URLS = {
     chatgpt: "https://chatgpt.com/",
     venice: "https://venice.ai/chat",
@@ -96,6 +97,16 @@
       charSaved: "Character saved.",
       sentBrowser: "Prompt copied! Opening AI Agent tab...",
       sentElectron: "Pasted prompt + reference images into embedded chat!",
+      dockTabGen: "✦ Generate (0đ)",
+      dockTabChat: "💬 AI Chat",
+      connectBtn: "Connect",
+      ckptLabel: "Checkpoint",
+      sizeLabel: "Size",
+      colabHint: "Colab notebook included: colab/Leonardo_Studio_ComfyUI_Colab.ipynb",
+      hfHint: "Free ZeroGPU public inference (no API key required, rate-limited by HF).",
+      cfHint: "10,000 Neurons/day free (~170 FLUX images/day).",
+      genBtn: "✦ Generate Image (0đ)",
+      genPlaceholder: "Generated image will appear here and save to data/uploads/.",
     },
     vi: {
       unfilteredBadge: "Mở khóa · Full Tài nguyên",
@@ -177,6 +188,16 @@
       charSaved: "Đã lưu nhân vật.",
       sentBrowser: "Đã sao chép Prompt! Đang mở tab AI Agent...",
       sentElectron: "Đã dán Prompt + ảnh Ref thẳng vào khung chat nhúng!",
+      dockTabGen: "✦ Vẽ Ảnh (0đ)",
+      dockTabChat: "💬 Chat AI",
+      connectBtn: "Kết nối",
+      ckptLabel: "Model (Checkpoint)",
+      sizeLabel: "Kích thước",
+      colabHint: "Colab notebook sẵn có: colab/Leonardo_Studio_ComfyUI_Colab.ipynb",
+      hfHint: "ZeroGPU miễn phí công khai (không cần API key, có giới hạn lượt/ngày).",
+      cfHint: "Miễn phí 10,000 Neurons/ngày (~170 ảnh FLUX/ngày).",
+      genBtn: "✦ Tạo Ảnh Ngay (0đ)",
+      genPlaceholder: "Ảnh tạo ra sẽ hiển thị tại đây và tự lưu vào data/uploads/.",
     },
   };
 
@@ -221,6 +242,9 @@
   var p2Page = 1;
 
   var activeAgent = "chatgpt";
+  var activeDockTab = "generate";
+  var activeGenProvider = "comfyui";
+  var lastGeneratedUrl = "";
   var saveTimer = null;
   var lang = localStorage.getItem("leonardo_lang") || "en";
   var theme = localStorage.getItem("leonardo_theme") || "dark";
@@ -1295,7 +1319,34 @@
     });
     $("btn-send-from-p3").addEventListener("click", sendToActiveAgent);
 
-    // Integrated AI Chat Events
+    // Integrated AI Chat & 0đ Image Gen Events
+    document.querySelectorAll("[data-dock-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () { switchDockTab(btn.getAttribute("data-dock-tab")); });
+    });
+    document.querySelectorAll("[data-gen-provider]").forEach(function (btn) {
+      btn.addEventListener("click", function () { switchGenProvider(btn.getAttribute("data-gen-provider")); });
+    });
+    $("btn-comfy-connect").addEventListener("click", connectComfyUi);
+    $("btn-generate-img").addEventListener("click", generateDirectImage);
+    $("btn-gen-save-hist").addEventListener("click", function () {
+      if (!lastGeneratedUrl) return;
+      var ch = readIdentityForm();
+      state.history.unshift({
+        id: "hist-" + Date.now(),
+        title: (ch ? ch.name : "Generated") + " [IMG]",
+        intent: $("input-intent").value,
+        prompt: $("prompt-preview").value,
+        imageUrl: lastGeneratedUrl,
+        createdAt: new Date().toLocaleTimeString(),
+      });
+      state.history = state.history.slice(0, 50);
+      renderHistory();
+      persistState().then(function () { showToast((I18N[lang] || I18N.en).savedHistory); });
+    });
+    ["gen-comfy-url", "gen-hf-space", "gen-cf-account", "gen-cf-token"].forEach(function (id) {
+      if ($(id)) $(id).addEventListener("change", saveGenConfig);
+    });
+
     document.querySelectorAll(".agent-pill").forEach(function (btn) {
       btn.addEventListener("click", function () {
         activeAgent = btn.getAttribute("data-agent");
@@ -1343,6 +1394,140 @@
     $("btn-open-uploads").addEventListener("click", function () { fetch("/api/open-folder", { method: "POST" }); });
   }
 
+  function switchDockTab(tab) {
+    activeDockTab = tab === "chat" ? "chat" : "generate";
+    document.querySelectorAll("[data-dock-tab]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-dock-tab") === activeDockTab);
+    });
+    document.querySelectorAll(".dock-panel").forEach(function (p) {
+      p.classList.toggle("active", p.id === "dock-panel-" + activeDockTab);
+    });
+  }
+
+  function switchGenProvider(provider) {
+    activeGenProvider = provider || "comfyui";
+    document.querySelectorAll("[data-gen-provider]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-gen-provider") === activeGenProvider);
+    });
+    if ($("cfg-gen-comfyui")) $("cfg-gen-comfyui").hidden = activeGenProvider !== "comfyui";
+    if ($("cfg-gen-hf")) $("cfg-gen-hf").hidden = activeGenProvider !== "hf_space";
+    if ($("cfg-gen-cf")) $("cfg-gen-cf").hidden = activeGenProvider !== "cloudflare";
+    saveGenConfig();
+  }
+
+  function saveGenConfig() {
+    localStorage.setItem(
+      GEN_STORAGE_KEY,
+      JSON.stringify({
+        provider: activeGenProvider,
+        comfyUrl: $("gen-comfy-url") ? $("gen-comfy-url").value.trim() : "",
+        hfSpace: $("gen-hf-space") ? $("gen-hf-space").value.trim() : "black-forest-labs/FLUX.1-schnell",
+        cfAccount: $("gen-cf-account") ? $("gen-cf-account").value.trim() : "",
+        cfToken: $("gen-cf-token") ? $("gen-cf-token").value.trim() : "",
+      })
+    );
+  }
+
+  function loadGenConfig() {
+    try { return JSON.parse(localStorage.getItem(GEN_STORAGE_KEY) || "{}") || {}; }
+    catch (_e) { return {}; }
+  }
+
+  function connectComfyUi() {
+    var baseUrl = ($("gen-comfy-url") && $("gen-comfy-url").value.trim()) || "";
+    if (!baseUrl) {
+      showToast(lang === "vi" ? "Hãy dán URL ComfyUI từ Colab." : "Paste your Colab ComfyUI URL first.");
+      return;
+    }
+    saveGenConfig();
+    var btn = $("btn-comfy-connect");
+    if (btn) btn.disabled = true;
+    fetch("/api/comfyui/models?baseUrl=" + encodeURIComponent(baseUrl))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.ok) throw new Error(data.error || "Connection failed");
+        var sel = $("gen-comfy-ckpt");
+        if (sel) {
+          sel.innerHTML = "";
+          (data.models || []).forEach(function (m) {
+            var opt = document.createElement("option");
+            opt.value = m;
+            opt.textContent = m;
+            sel.appendChild(opt);
+          });
+        }
+        showToast((lang === "vi" ? "Đã kết nối ComfyUI: " : "Connected ComfyUI: ") + (data.models || []).length + " models");
+      })
+      .catch(function (err) { showToast("ComfyUI: " + err.message); })
+      .finally(function () { if (btn) btn.disabled = false; });
+  }
+
+  function generateDirectImage() {
+    runLocalDirector();
+    var promptText = ($("prompt-preview") && $("prompt-preview").value.trim()) || "";
+    if (!promptText) return;
+
+    var sizeVal = ($("gen-size") && $("gen-size").value) || "832x1216";
+    var parts = sizeVal.split("x");
+    var width = Number(parts[0]) || 832;
+    var height = Number(parts[1]) || 1216;
+
+    var body = {
+      provider: activeGenProvider,
+      prompt: promptText,
+      negativePrompt: $("gen-neg") ? $("gen-neg").value : "",
+      baseUrl: $("gen-comfy-url") ? $("gen-comfy-url").value.trim() : "",
+      checkpoint: $("gen-comfy-ckpt") ? $("gen-comfy-ckpt").value : "",
+      width: width,
+      height: height,
+      steps: activeGenProvider === "hf_space"
+        ? Number(($("gen-hf-steps") && $("gen-hf-steps").value) || 4)
+        : Number(($("gen-steps") && $("gen-steps").value) || 24),
+      cfg: Number(($("gen-cfg") && $("gen-cfg").value) || 5.5),
+      space: ($("gen-hf-space") && $("gen-hf-space").value.trim()) || "black-forest-labs/FLUX.1-schnell",
+      accountId: $("gen-cf-account") ? $("gen-cf-account").value.trim() : "",
+      apiToken: $("gen-cf-token") ? $("gen-cf-token").value.trim() : "",
+    };
+
+    var btn = $("btn-generate-img");
+    var ph = $("gen-placeholder");
+    if (btn) btn.disabled = true;
+    if (ph) {
+      ph.hidden = false;
+      ph.textContent = lang === "vi" ? "Đang vẽ ảnh trên GPU miễn phí..." : "Generating image on free GPU...";
+    }
+    if ($("gen-result-img")) $("gen-result-img").hidden = true;
+    if ($("gen-result-actions")) $("gen-result-actions").hidden = true;
+
+    fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.ok || !data.url) throw new Error(data.error || "Generation failed");
+        lastGeneratedUrl = data.url;
+        if (ph) ph.hidden = true;
+        if ($("gen-result-img")) {
+          $("gen-result-img").src = data.url;
+          $("gen-result-img").hidden = false;
+        }
+        if ($("btn-gen-download")) $("btn-gen-download").href = data.url;
+        if ($("btn-gen-open")) $("btn-gen-open").href = data.url;
+        if ($("gen-result-actions")) $("gen-result-actions").hidden = false;
+        showToast(lang === "vi" ? "Đã tạo & lưu ảnh vào data/uploads/" : "Image generated & saved to data/uploads/");
+      })
+      .catch(function (err) {
+        if (ph) {
+          ph.hidden = false;
+          ph.textContent = "Error: " + err.message;
+        }
+        showToast("Generate error: " + err.message);
+      })
+      .finally(function () { if (btn) btn.disabled = false; });
+  }
+
   function init() {
     if (isElectron) document.documentElement.classList.add("is-electron");
     applyTheme(theme);
@@ -1351,6 +1536,14 @@
     if ($("cfg-base-url")) $("cfg-base-url").value = llmCfg.baseUrl || "";
     if ($("cfg-model")) $("cfg-model").value = llmCfg.model || "";
     if ($("cfg-api-key")) $("cfg-api-key").value = llmCfg.apiKey || "";
+
+    var genCfg = loadGenConfig();
+    if ($("gen-comfy-url") && genCfg.comfyUrl) $("gen-comfy-url").value = genCfg.comfyUrl;
+    if ($("gen-hf-space") && genCfg.hfSpace) $("gen-hf-space").value = genCfg.hfSpace;
+    if ($("gen-cf-account") && genCfg.cfAccount) $("gen-cf-account").value = genCfg.cfAccount;
+    if ($("gen-cf-token") && genCfg.cfToken) $("gen-cf-token").value = genCfg.cfToken;
+    switchGenProvider(genCfg.provider || "comfyui");
+    switchDockTab("generate");
 
     bindEvents();
     Promise.all([
