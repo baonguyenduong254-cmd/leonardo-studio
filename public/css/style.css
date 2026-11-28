@@ -974,6 +974,7 @@ body {
   z-index: 999;
 }
 
-.is-hidden {
+.is-hidden,
+[hidden] {
   display: none !important;
 }
