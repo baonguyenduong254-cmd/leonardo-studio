@@ -57,20 +57,31 @@ function waitForServer(url, timeoutMs = 15000) {
 }
 
 function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 920,
-    minWidth: 1080,
-    minHeight: 720,
-    backgroundColor: "#0d1117",
-    title: "Leonardo Studio — Art Direction Studio",
+  const winOpts = {
+    width: 1540,
+    height: 940,
+    minWidth: 1120,
+    minHeight: 740,
+    backgroundColor: "#202020",
+    title: "Leonardo Studio",
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: true,
     },
-  });
+  };
 
+  if (process.platform === "win32") {
+    winOpts.backgroundMaterial = "mica";
+    winOpts.titleBarStyle = "hidden";
+    winOpts.titleBarOverlay = {
+      color: "#202020",
+      symbolColor: "#f3f3f3",
+      height: 38,
+    };
+  }
+
+  mainWindow = new BrowserWindow(winOpts);
   mainWindow.loadURL(STUDIO_URL);
   mainWindow.on("closed", () => {
     mainWindow = null;

@@ -1,232 +1,437 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leonardo Studio — Art Direction Studio</title>
+  <title>Leonardo Studio</title>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">LS</span>
-      <div>
-        <h1>Leonardo Studio <span class="version-pill">v0.5.1</span></h1>
-        <p class="subtitle" data-i18n="subtitle">Local-First Art Direction Studio</p>
-      </div>
+  <!-- Windows 11 Fluent Title Bar -->
+  <header class="win-titlebar">
+    <div class="win-titlebar-left">
+      <svg class="app-glyph" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+        <rect x="2" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.9"/>
+        <rect x="11" y="2" width="7" height="7" rx="1.5" fill="var(--accent)"/>
+        <rect x="2" y="11" width="7" height="7" rx="1.5" fill="var(--accent)" opacity="0.7"/>
+        <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55"/>
+      </svg>
+      <span class="app-title">Leonardo Studio</span>
+      <span class="fluent-badge">v0.6.0</span>
     </div>
-    <div class="topbar-actions">
-      <div class="seg-group" role="group" aria-label="Language">
-        <button class="seg-btn active" data-lang="en">EN</button>
-        <button class="seg-btn" data-lang="vi">VI</button>
+
+    <div class="win-titlebar-controls">
+      <label class="win-switch" title="NSFW mode">
+        <input type="checkbox" id="toggle-nsfw" />
+        <span class="win-switch-track"></span>
+        <span class="win-switch-label">NSFW</span>
+      </label>
+
+      <div class="win-seg" role="group" aria-label="Language">
+        <button type="button" class="win-seg-btn active" data-lang="en">EN</button>
+        <button type="button" class="win-seg-btn" data-lang="vi">VI</button>
       </div>
-      <button id="btn-export" class="btn btn-ghost" data-i18n="exportBtn">Export JSON</button>
+
+      <button type="button" class="win-icon-btn" id="btn-theme-toggle" title="Toggle Light / Dark theme">
+        <span id="theme-icon">☾</span>
+      </button>
     </div>
   </header>
 
-  <main class="workspace">
-    <!-- Column 1: Content (Character + Pose + Outfit + Scene) -->
-    <section class="panel" id="content-panel">
-      <div class="panel-header">
-        <h2 data-i18n="contentTitle">1. Subject & Scene</h2>
-        <div class="toggles">
-          <label class="toggle-chip"><input type="checkbox" id="toggle-nobg" /> <span data-i18n="noBg">No BG</span></label>
-          <label class="toggle-chip warn"><input type="checkbox" id="toggle-nsfw" /> <span>NSFW</span></label>
+  <div class="win-shell">
+    <!-- Windows 11 NavigationView Rail -->
+    <nav class="win-nav" aria-label="Primary Navigation">
+      <div class="win-nav-group">
+        <button type="button" class="win-nav-item active" data-view="studio">
+          <span class="nav-glyph">❖</span>
+          <span class="nav-label" data-i18n="navStudio">Studio</span>
+        </button>
+        <button type="button" class="win-nav-item" data-view="supermarket">
+          <span class="nav-glyph">⊞</span>
+          <span class="nav-label" data-i18n="navMarket">Supermarket</span>
+        </button>
+        <button type="button" class="win-nav-item" data-view="history">
+          <span class="nav-glyph">◷</span>
+          <span class="nav-label" data-i18n="navHistory">History</span>
+        </button>
+      </div>
+      <div class="win-nav-group">
+        <button type="button" class="win-nav-item" data-view="settings">
+          <span class="nav-glyph">⚙</span>
+          <span class="nav-label" data-i18n="navSettings">Settings</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="win-content">
+      <!-- VIEW 1: STUDIO (Mannequin + Art Direction/Director + Integrated AI Chat) -->
+      <section class="view-page active" id="view-studio">
+        <div class="studio-grid">
+          <!-- Column A: Mannequin Stage -->
+          <div class="fluent-card stage-pane">
+            <div class="card-head">
+              <div>
+                <h2 data-i18n="mannequinTitle">Mannequin Stage</h2>
+                <p class="card-sub" data-i18n="mannequinSub">Dress the figure with Character, Pose, Outfit &amp; Scene</p>
+              </div>
+              <span class="readiness-pill" id="readiness-pill">0 / 4</span>
+            </div>
+
+            <div class="mannequin-stage">
+              <!-- Architectural Mannequin Figure -->
+              <div class="mannequin-figure" aria-hidden="true">
+                <svg viewBox="0 0 180 340" class="mannequin-svg">
+                  <defs>
+                    <linearGradient id="mqGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.32"/>
+                      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.06"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- Aura ring -->
+                  <ellipse cx="90" cy="316" rx="52" ry="10" fill="var(--accent)" opacity="0.14"/>
+                  <!-- Head -->
+                  <circle cx="90" cy="38" r="22" class="mq-part" id="svg-part-head" fill="url(#mqGrad)" stroke="currentColor" stroke-width="1.5"/>
+                  <!-- Neck -->
+                  <rect x="82" y="60" width="16" height="14" rx="5" fill="url(#mqGrad)" stroke="currentColor" stroke-width="1.2"/>
+                  <!-- Torso / Outfit -->
+                  <path d="M54 80 Q90 70 126 80 L118 164 Q90 172 62 164 Z" class="mq-part" id="svg-part-torso" fill="url(#mqGrad)" stroke="currentColor" stroke-width="1.5"/>
+                  <!-- Pelvis -->
+                  <path d="M62 164 Q90 172 118 164 L112 192 Q90 198 68 192 Z" fill="url(#mqGrad)" stroke="currentColor" stroke-width="1.2"/>
+                  <!-- Left Arm -->
+                  <path d="M52 84 L32 152 L38 206" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" opacity="0.35"/>
+                  <circle cx="52" cy="84" r="6" fill="var(--accent)" opacity="0.75"/>
+                  <!-- Right Arm -->
+                  <path d="M128 84 L148 152 L142 206" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" opacity="0.35"/>
+                  <circle cx="128" cy="84" r="6" fill="var(--accent)" opacity="0.75"/>
+                  <!-- Legs -->
+                  <path d="M74 192 L68 256 L66 308" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" opacity="0.35"/>
+                  <path d="M106 192 L112 256 L114 308" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" opacity="0.35"/>
+                  <!-- Articulation Nodes -->
+                  <circle cx="90" cy="122" r="4" fill="var(--accent)"/>
+                  <circle cx="90" cy="176" r="4" fill="var(--accent)" opacity="0.8"/>
+                </svg>
+              </div>
+
+              <!-- Slot Cards Pinned Around Mannequin -->
+              <div class="slot-grid">
+                <!-- Slot 1: Character / Head -->
+                <div class="slot-card" id="slot-character">
+                  <div class="slot-head">
+                    <span class="slot-tag">1 · <span data-i18n="slotChar">Character</span></span>
+                    <div class="slot-btns">
+                      <button type="button" class="win-mini-btn" data-open-market="portraits" data-i18n="pickBtn">Pick</button>
+                      <button type="button" class="win-mini-btn" data-quick-add="character">+</button>
+                    </div>
+                  </div>
+                  <div class="slot-body">
+                    <div class="slot-thumb-wrap" id="thumb-wrap-character"></div>
+                    <div class="slot-meta">
+                      <select id="select-character" class="win-select"></select>
+                      <p class="slot-desc" id="preview-character"></p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Slot 2: Pose / Body -->
+                <div class="slot-card" id="slot-pose">
+                  <div class="slot-head">
+                    <span class="slot-tag">2 · <span data-i18n="slotPose">Pose</span></span>
+                    <div class="slot-btns">
+                      <button type="button" class="win-mini-btn" data-open-market="poses" data-i18n="pickBtn">Pick</button>
+                      <button type="button" class="win-mini-btn" data-quick-add="pose">+</button>
+                    </div>
+                  </div>
+                  <div class="slot-body">
+                    <div class="slot-thumb-wrap" id="thumb-wrap-pose"></div>
+                    <div class="slot-meta">
+                      <select id="select-pose" class="win-select"></select>
+                      <p class="slot-desc" id="preview-pose"></p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Slot 3: Outfit / Garment -->
+                <div class="slot-card" id="slot-outfit">
+                  <div class="slot-head">
+                    <span class="slot-tag">3 · <span data-i18n="slotOutfit">Outfit</span></span>
+                    <div class="slot-btns">
+                      <button type="button" class="win-mini-btn" data-open-market="outfits" data-i18n="pickBtn">Pick</button>
+                      <button type="button" class="win-mini-btn" data-quick-add="outfit">+</button>
+                    </div>
+                  </div>
+                  <div class="slot-body">
+                    <div class="slot-thumb-wrap" id="thumb-wrap-outfit"></div>
+                    <div class="slot-meta">
+                      <select id="select-outfit" class="win-select"></select>
+                      <p class="slot-desc" id="preview-outfit"></p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Slot 4: Props & Scene -->
+                <div class="slot-card" id="slot-scene">
+                  <div class="slot-head">
+                    <span class="slot-tag">4 · <span data-i18n="slotScene">Props &amp; Scene</span></span>
+                    <label class="win-check-chip">
+                      <input type="checkbox" id="toggle-nobg" />
+                      <span data-i18n="noBg">No BG</span>
+                    </label>
+                  </div>
+                  <input type="text" id="input-props" class="win-input" placeholder="Props (e.g., frost katana, lantern)" />
+                  <textarea id="input-scene" class="win-textarea" rows="2" placeholder="Scene (e.g., moonlit stone courtyard in winter)"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Quick Add Drawer -->
+            <div class="quick-drawer" id="quick-add-box" hidden>
+              <div class="card-head">
+                <strong id="quick-add-title">Add Asset</strong>
+                <button type="button" class="win-mini-btn" id="btn-quick-cancel">✕</button>
+              </div>
+              <input type="text" id="quick-add-name" class="win-input" placeholder="Name" />
+              <textarea id="quick-add-desc" class="win-textarea" rows="2" placeholder="Visual traits or description"></textarea>
+              <div class="row-end">
+                <button type="button" class="win-btn primary" id="btn-quick-save" data-i18n="saveBtn">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column B: Art Direction + Director Agent + Final Prompt -->
+          <div class="fluent-card director-pane">
+            <!-- Art Direction Section -->
+            <div class="sub-section">
+              <div class="card-head">
+                <h2 data-i18n="artTitle">Art Direction</h2>
+                <div class="row-gap">
+                  <div class="win-seg" role="group">
+                    <button type="button" class="win-seg-btn active" data-mode="basic" data-i18n="modeBasic">Basic</button>
+                    <button type="button" class="win-seg-btn" data-mode="advanced" data-i18n="modeAdvanced">Advanced</button>
+                  </div>
+                  <button type="button" class="win-mini-btn" data-open-market="art" data-i18n="browseBtn">Cards</button>
+                </div>
+              </div>
+
+              <div class="art-grid">
+                <div class="field">
+                  <label for="select-style" data-i18n="baseStyleLabel">Base Style</label>
+                  <select id="select-style" class="win-select"></select>
+                </div>
+                <div class="field">
+                  <label for="select-medium" data-i18n="mediumLabel">Drawing Medium</label>
+                  <select id="select-medium" class="win-select"></select>
+                </div>
+                <div class="field advanced-only">
+                  <label for="select-linework" data-i18n="lineworkLabel">Linework</label>
+                  <select id="select-linework" class="win-select"></select>
+                </div>
+                <div class="field advanced-only">
+                  <div class="label-row">
+                    <label for="select-shading" data-i18n="shadingLabel">Shading</label>
+                    <span class="rec-tag" id="shading-rec-badge" hidden>★</span>
+                  </div>
+                  <select id="select-shading" class="win-select"></select>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="select-color-grade" data-i18n="colorGradeLabel">Color Grading</label>
+                    <div class="swatches" id="grade-swatches"></div>
+                  </div>
+                  <select id="select-color-grade" class="win-select"></select>
+                </div>
+                <div class="field advanced-only">
+                  <div class="label-row">
+                    <label for="range-grade-strength" data-i18n="gradeStrengthLabel">Strength</label>
+                    <span class="mono-pill" id="grade-strength-val">50%</span>
+                  </div>
+                  <input type="range" id="range-grade-strength" class="win-range" min="0" max="100" value="50" />
+                </div>
+                <div class="field">
+                  <label for="select-lighting" data-i18n="lightingLabel">Lighting</label>
+                  <select id="select-lighting" class="win-select"></select>
+                </div>
+                <div class="field advanced-only">
+                  <label for="select-camera" data-i18n="cameraLabel">Camera</label>
+                  <select id="select-camera" class="win-select"></select>
+                </div>
+              </div>
+
+              <div class="preset-bar">
+                <select id="select-saved-preset" class="win-select"></select>
+                <button type="button" class="win-btn" id="btn-save-preset" data-i18n="savePresetBtn">+ Save Preset</button>
+              </div>
+            </div>
+
+            <!-- Director Intent & Prompt Synthesis -->
+            <div class="sub-section director-section">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="directorTitle">Director Agent</h2>
+                  <p class="card-sub" data-i18n="directorSub">Describe your desired action, mood or NSFW scene — Director merges &amp; resolves conflicts with the mannequin.</p>
+                </div>
+                <select id="select-engine" class="win-select compact-select" title="Director Engine">
+                  <option value="local" data-i18n="engLocal">Smart Local</option>
+                  <option value="chat" data-i18n="engChat">Chat AI Refine</option>
+                  <option value="llm" data-i18n="engLlm">API LLM</option>
+                </select>
+              </div>
+
+              <textarea id="input-intent" class="win-textarea" rows="3" placeholder="e.g., leaning against a snowy pillar sheathing her sword, or Vietnamese: đang ngồi dựa tường nhìn qua vai..."></textarea>
+
+              <div class="row-between">
+                <button type="button" class="win-btn primary" id="btn-direct" data-i18n="directBtn">✦ Direct Final Prompt</button>
+                <div class="row-gap">
+                  <button type="button" class="win-btn" id="btn-copy-prompt" data-i18n="copyPromptBtn">Copy</button>
+                  <button type="button" class="win-btn" id="btn-save-history" data-i18n="saveHistoryBtn">Save</button>
+                </div>
+              </div>
+
+              <div id="director-notes" class="notes-list"></div>
+
+              <textarea id="prompt-preview" class="win-textarea mono-prompt" rows="8"></textarea>
+
+              <!-- Attached Numbered Reference Images -->
+              <div class="ref-pills-wrap" id="ref-pills-wrap"></div>
+              <p class="status-msg" id="status-msg"></p>
+            </div>
+          </div>
+
+          <!-- Column C: Integrated AI Chat Dock -->
+          <div class="fluent-card chat-pane" id="chat-pane">
+            <div class="card-head">
+              <div>
+                <h2 data-i18n="chatTitle">Integrated AI Chat</h2>
+                <p class="card-sub" id="chat-mode-sub">Electron Webview / Browser Bridge</p>
+              </div>
+              <button type="button" class="win-mini-btn" id="btn-reload-webview" title="Reload chat">↻</button>
+            </div>
+
+            <div class="agent-bar">
+              <button type="button" class="agent-pill active" data-agent="chatgpt">ChatGPT</button>
+              <button type="button" class="agent-pill" data-agent="venice">Venice AI</button>
+              <button type="button" class="agent-pill" data-agent="gemini">Gemini</button>
+              <button type="button" class="agent-pill" data-agent="custom" data-i18n="customPortBtn">Custom</button>
+            </div>
+
+            <input type="text" id="input-custom-port" class="win-input" value="http://127.0.0.1:7860" hidden />
+
+            <div class="nsfw-banner" id="nsfw-route-banner" hidden>
+              <span data-i18n="nsfwRouteMsg">NSFW is ON — Venice AI handles adult prompts best.</span>
+              <button type="button" class="win-mini-btn" id="btn-switch-venice" data-i18n="switchVeniceBtn">Use Venice</button>
+            </div>
+
+            <div class="send-options">
+              <label class="win-check-chip"><input type="checkbox" id="toggle-attach-images" checked /> <span data-i18n="attachImagesLabel">Paste Ref Images</span></label>
+              <label class="win-check-chip"><input type="checkbox" id="toggle-include-urls" checked /> <span data-i18n="includeRefsLabel">Include Ref URLs</span></label>
+            </div>
+
+            <button type="button" class="win-btn primary full-width" id="btn-send-agent">Paste &amp; Send to ChatGPT</button>
+
+            <!-- Embedded Webview (Electron) or Browser Bridge Card -->
+            <div class="chat-viewport" id="chat-viewport">
+              <webview id="ai-webview" src="https://chatgpt.com/" partition="persist:leonardo-ai" allowpopups hidden></webview>
+              <div class="browser-bridge-card" id="browser-bridge-card">
+                <div class="bridge-icon">💬</div>
+                <strong id="bridge-agent-name">ChatGPT</strong>
+                <p data-i18n="bridgeHint">Running in Web Browser mode. Click Paste &amp; Send above to copy the prompt + URLs and open the AI chat tab, or run Desktop Mode (Electron) for an embedded live chat pane.</p>
+                <div class="bridge-actions">
+                  <button type="button" class="win-btn" id="btn-open-agent-tab" data-i18n="openTabBtn">Open Chat Tab ↗</button>
+                </div>
+                <div class="bridge-ref-images" id="bridge-ref-images"></div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="ref-strip" id="selected-ref-strip"></div>
+      <!-- VIEW 2: VISUAL SUPERMARKET -->
+      <section class="view-page" id="view-supermarket">
+        <div class="fluent-card market-shell">
+          <div class="card-head wrap-head">
+            <div>
+              <h2 data-i18n="marketTitle">Visual Supermarket</h2>
+              <p class="card-sub" data-i18n="marketSubtitle">Click any card to assign it directly onto the Mannequin.</p>
+            </div>
+            <div class="row-gap">
+              <input type="text" id="market-search" class="win-input search-input" placeholder="Search poses, outfits, portraits, styles..." />
+              <button type="button" class="win-btn" id="btn-refresh-catalog" title="Refresh catalog">↻</button>
+              <button type="button" class="win-btn primary" id="btn-back-studio" data-i18n="backStudioBtn">← Studio</button>
+            </div>
+          </div>
 
-      <div class="field-group">
-        <div class="field-label-row">
-          <label for="select-character" data-i18n="characterLabel">Character</label>
-          <button class="link-btn" id="btn-add-character" data-i18n="addBtn">+ Add</button>
+          <div class="market-tabs" id="market-tabs">
+            <button type="button" class="market-tab active" data-tab="poses"><span data-i18n="tabPoses">Poses</span> <span class="tab-count" id="count-poses">1,439</span></button>
+            <button type="button" class="market-tab" data-tab="outfits"><span data-i18n="tabOutfits">Outfits</span> <span class="tab-count" id="count-outfits">3,224</span></button>
+            <button type="button" class="market-tab" data-tab="portraits"><span data-i18n="tabPortraits">Portraits</span> <span class="tab-count" id="count-portraits">1,499</span></button>
+            <button type="button" class="market-tab" data-tab="art"><span data-i18n="tabArt">Art Direction</span> <span class="tab-count" id="count-art">77</span></button>
+            <button type="button" class="market-tab" data-tab="links"><span data-i18n="tabLinks">Reference Sites</span> <span class="tab-count" id="count-links">19</span></button>
+          </div>
+
+          <div class="market-subfilters" id="market-subfilters"></div>
+          <div class="card-sub" id="market-status"></div>
+          <div class="market-grid" id="market-grid"></div>
+          <div class="row-center" id="load-more-wrap" hidden>
+            <button type="button" class="win-btn" id="btn-load-more" data-i18n="loadMoreBtn">Load More</button>
+          </div>
         </div>
-        <select id="select-character"></select>
-        <p class="hint" id="character-traits-preview"></p>
-      </div>
+      </section>
 
-      <div class="field-group">
-        <div class="field-label-row">
-          <label for="select-pose" data-i18n="poseLabel">Pose</label>
-          <button class="link-btn" id="btn-add-pose" data-i18n="addBtn">+ Add</button>
+      <!-- VIEW 3: HISTORY -->
+      <section class="view-page" id="view-history">
+        <div class="fluent-card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="historyTitle">Prompt History</h2>
+              <p class="card-sub" data-i18n="historySub">Saved mannequin + director sessions stored locally in data/studio.json.</p>
+            </div>
+          </div>
+          <ul id="history-list" class="history-list"></ul>
         </div>
-        <select id="select-pose"></select>
-        <p class="hint" id="pose-desc-preview"></p>
-      </div>
+      </section>
 
-      <div class="field-group">
-        <div class="field-label-row">
-          <label for="select-outfit" data-i18n="outfitLabel">Outfit</label>
-          <button class="link-btn" id="btn-add-outfit" data-i18n="addBtn">+ Add</button>
+      <!-- VIEW 4: SETTINGS -->
+      <section class="view-page" id="view-settings">
+        <div class="settings-grid">
+          <div class="fluent-card">
+            <h2 data-i18n="llmSettingsTitle">API Director (Optional LLM)</h2>
+            <p class="card-sub" data-i18n="llmSettingsSub">Connect any OpenAI-compatible endpoint (Venice API, Gemini OpenAI-compat, Ollama, LM Studio). Keys stay in your browser localStorage.</p>
+            <div class="field">
+              <label for="cfg-base-url">Base URL</label>
+              <input type="text" id="cfg-base-url" class="win-input" placeholder="https://api.venice.ai/api/v1" />
+            </div>
+            <div class="field">
+              <label for="cfg-model">Model</label>
+              <input type="text" id="cfg-model" class="win-input" placeholder="llama-3.3-70b" />
+            </div>
+            <div class="field">
+              <label for="cfg-api-key">API Key</label>
+              <input type="password" id="cfg-api-key" class="win-input" placeholder="sk-..." />
+            </div>
+            <div class="row-end">
+              <button type="button" class="win-btn primary" id="btn-save-llm" data-i18n="saveBtn">Save</button>
+            </div>
+          </div>
+
+          <div class="fluent-card">
+            <h2 data-i18n="backupTitle">Local Storage &amp; Backup</h2>
+            <p class="card-sub" data-i18n="backupSub">Export or import studio.json (Schema v2) or open your local uploads folder.</p>
+            <div class="row-gap">
+              <button type="button" class="win-btn primary" id="btn-export" data-i18n="exportBtn">Export JSON</button>
+              <label class="win-btn" for="input-import-json" data-i18n="importBtn">Import JSON</label>
+              <input type="file" id="input-import-json" accept=".json" hidden />
+              <button type="button" class="win-btn" id="btn-open-uploads" data-i18n="openFolderBtn">Open Uploads Folder</button>
+            </div>
+          </div>
         </div>
-        <select id="select-outfit"></select>
-        <p class="hint" id="outfit-desc-preview"></p>
-      </div>
+      </section>
+    </main>
+  </div>
 
-      <div class="field-group">
-        <label for="input-scene" data-i18n="sceneLabel">Scene / Environment</label>
-        <textarea id="input-scene" rows="3" placeholder="e.g., snow-covered ruined stone courtyard under pale moonlight"></textarea>
-      </div>
+  <!-- Fluent Toast -->
+  <div class="win-toast" id="win-toast" hidden></div>
 
-      <div class="panel-sub" id="quick-add-box" hidden>
-        <h3 id="quick-add-title">Add Asset</h3>
-        <input type="text" id="quick-add-name" placeholder="Name" />
-        <textarea id="quick-add-desc" rows="2" placeholder="Traits / description"></textarea>
-        <div class="row-actions">
-          <button class="btn btn-primary" id="btn-quick-save" data-i18n="saveBtn">Save</button>
-          <button class="btn btn-ghost" id="btn-quick-cancel" data-i18n="cancelBtn">Cancel</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Column 2: Art Direction (4 Independent Visual Systems) -->
-    <section class="panel" id="art-direction-panel">
-      <div class="panel-header">
-        <h2 data-i18n="artDirectionTitle">2. Art Direction</h2>
-        <div class="seg-group" role="group" aria-label="Art Direction Mode">
-          <button class="seg-btn active" data-mode="basic" data-i18n="modeBasic">Basic</button>
-          <button class="seg-btn" data-mode="advanced" data-i18n="modeAdvanced">Advanced</button>
-        </div>
-      </div>
-
-      <div class="field-group">
-        <div class="field-label-row">
-          <label for="select-saved-preset" data-i18n="savedPresetsLabel">Saved Art Presets</label>
-          <button class="link-btn" id="btn-save-preset" data-i18n="savePresetBtn">+ Save Current</button>
-        </div>
-        <select id="select-saved-preset"></select>
-      </div>
-
-      <div class="field-group">
-        <label for="select-style" data-i18n="baseStyleLabel">Base Style</label>
-        <select id="select-style"></select>
-      </div>
-
-      <div class="field-group">
-        <label for="select-medium" data-i18n="mediumLabel">Drawing Medium</label>
-        <select id="select-medium"></select>
-      </div>
-
-      <div class="field-group advanced-only" id="group-linework">
-        <label for="select-linework" data-i18n="lineworkLabel">Linework</label>
-        <select id="select-linework"></select>
-      </div>
-
-      <div class="field-group advanced-only" id="group-shading">
-        <div class="field-label-row">
-          <label for="select-shading" data-i18n="shadingLabel">Shading</label>
-          <span class="rec-badge" id="shading-rec-badge" hidden>★ Recommended</span>
-        </div>
-        <select id="select-shading"></select>
-      </div>
-
-      <div class="field-group">
-        <div class="field-label-row">
-          <label for="select-color-grade" data-i18n="colorGradeLabel">Color Grading</label>
-          <div class="swatches" id="grade-swatches"></div>
-        </div>
-        <select id="select-color-grade"></select>
-      </div>
-
-      <div class="field-group advanced-only" id="group-grade-strength">
-        <div class="field-label-row">
-          <label for="range-grade-strength" data-i18n="gradeStrengthLabel">Grading Strength</label>
-          <span class="value-badge" id="grade-strength-val">50%</span>
-        </div>
-        <input type="range" id="range-grade-strength" min="0" max="100" value="50" />
-      </div>
-
-      <div class="field-group">
-        <label for="select-lighting" data-i18n="lightingLabel">Lighting</label>
-        <select id="select-lighting"></select>
-      </div>
-    </section>
-
-    <!-- Column 3: Prompt Compiler, Warnings & Output -->
-    <section class="panel" id="output-panel">
-      <div class="panel-header">
-        <h2 data-i18n="promptOutputTitle">3. Compiled Prompt</h2>
-        <span class="schema-pill">Schema v2</span>
-      </div>
-
-      <div id="warnings-container" class="warnings-list"></div>
-
-      <textarea id="prompt-preview" class="prompt-box" rows="12" readonly></textarea>
-
-      <div class="row-actions">
-        <button class="btn btn-secondary" id="btn-copy-prompt" data-i18n="copyPromptBtn">Copy Prompt</button>
-        <button class="btn btn-secondary" id="btn-save-history" data-i18n="saveHistoryBtn">Save to History</button>
-      </div>
-
-      <div class="agent-box">
-        <div class="field-label-row">
-          <label data-i18n="agentSwitcherLabel">AI Agent Target</label>
-          <label class="toggle-chip"><input type="checkbox" id="toggle-include-refs" checked /> <span data-i18n="includeRefsLabel">Include Ref URLs</span></label>
-        </div>
-        <div class="agent-tabs" id="agent-tabs">
-          <button type="button" class="agent-tab active" data-agent="chatgpt">ChatGPT</button>
-          <button type="button" class="agent-tab" data-agent="venice">Venice AI</button>
-          <button type="button" class="agent-tab" data-agent="gemini">Gemini</button>
-          <button type="button" class="agent-tab" data-agent="custom" data-i18n="customPortBtn">Custom Port</button>
-        </div>
-        <input type="text" id="input-custom-port" value="http://127.0.0.1:7860" hidden />
-        <div class="nsfw-route-banner" id="nsfw-route-banner" hidden>
-          <span data-i18n="nsfwRouteMsg">NSFW is ON — Venice AI handles unrestricted prompts best.</span>
-          <button type="button" class="mini-btn" id="btn-switch-venice" data-i18n="switchVeniceBtn">Switch to Venice AI</button>
-        </div>
-        <div class="agent-send-row">
-          <button type="button" class="btn btn-primary btn-send" id="btn-send-agent">Send to ChatGPT</button>
-          <button type="button" class="btn btn-ghost" id="btn-toggle-viewport" data-i18n="viewportBtn" hidden>Viewport</button>
-        </div>
-      </div>
-
-      <p class="status-msg" id="status-msg"></p>
-
-      <div class="history-box">
-        <h3 data-i18n="historyTitle">Recent History</h3>
-        <ul id="history-list" class="history-list"></ul>
-      </div>
-    </section>
-  </main>
-
-  <section class="agent-viewport-wrap" id="agent-viewport-wrap" hidden>
-    <div class="panel-header">
-      <h2 id="viewport-title">Embedded AI Agent — ChatGPT</h2>
-      <button type="button" class="btn btn-ghost" id="btn-reload-webview">↻ Reload</button>
-    </div>
-    <webview id="ai-webview" src="https://chatgpt.com/" partition="persist:leonardo-ai" allowpopups></webview>
-  </section>
-
-  <section class="supermarket" id="supermarket-section">
-    <div class="panel-header market-header">
-      <div>
-        <h2 data-i18n="marketTitle">All-in-One Visual Supermarket</h2>
-        <p class="subtitle" data-i18n="marketSubtitle">Click any Portrait, Pose, Outfit, or Art Direction card below to apply it straight into your prompt.</p>
-      </div>
-      <div class="market-actions">
-        <input type="text" id="market-search" class="market-search" placeholder="Search assets, poses, outfits, styles..." />
-        <button class="btn btn-ghost" id="btn-refresh-catalog" title="Refresh catalog">↻</button>
-      </div>
-    </div>
-
-    <div class="market-tabs" id="market-tabs">
-      <button class="market-tab active" data-tab="poses"><span data-i18n="tabPoses">Poses</span> <span class="tab-count" id="count-poses">1,439</span></button>
-      <button class="market-tab" data-tab="outfits"><span data-i18n="tabOutfits">Outfits</span> <span class="tab-count" id="count-outfits">3,224</span></button>
-      <button class="market-tab" data-tab="portraits"><span data-i18n="tabPortraits">Portraits</span> <span class="tab-count" id="count-portraits">1,499</span></button>
-      <button class="market-tab" data-tab="art"><span data-i18n="tabArt">Art Direction</span> <span class="tab-count" id="count-art">67</span></button>
-      <button class="market-tab" data-tab="links"><span data-i18n="tabLinks">External Sites</span> <span class="tab-count" id="count-links">19</span></button>
-    </div>
-
-    <div class="market-subfilters" id="market-subfilters"></div>
-    <div class="market-status" id="market-status"></div>
-    <div class="market-grid" id="market-grid"></div>
-    <div class="load-more-wrap" id="load-more-wrap" hidden>
-      <button class="btn btn-secondary" id="btn-load-more" data-i18n="loadMoreBtn">Load More</button>
-    </div>
-  </section>
-
-  <script src="/js/prompt-compiler.js"></script>
+  <script src="/js/director.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

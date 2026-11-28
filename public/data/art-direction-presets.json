@@ -644,5 +644,87 @@
       "prompt": "dramatic crepuscular god rays piercing through mist and dusty air",
       "tags": ["volumetric", "atmospheric", "dramatic"]
     }
+  ],
+  "camera": [
+    {
+      "id": "auto",
+      "category": "camera",
+      "label": { "en": "Auto (Follow Pose)", "vi": "Tự động (theo Pose)" },
+      "prompt": "",
+      "tags": ["auto"],
+      "angle": null
+    },
+    {
+      "id": "close_up",
+      "category": "camera",
+      "label": { "en": "Close-up Portrait", "vi": "Cận mặt" },
+      "prompt": "close-up portrait framing from the shoulders up, 85mm lens, eyes in sharp focus",
+      "tags": ["portrait", "85mm"],
+      "angle": "eye"
+    },
+    {
+      "id": "medium_shot",
+      "category": "camera",
+      "label": { "en": "Medium Shot", "vi": "Trung cảnh (nửa người)" },
+      "prompt": "medium shot framed from the waist up, 50mm lens, natural perspective",
+      "tags": ["medium", "50mm"],
+      "angle": "eye"
+    },
+    {
+      "id": "cowboy_shot",
+      "category": "camera",
+      "label": { "en": "Cowboy Shot", "vi": "Cowboy shot (tới đùi)" },
+      "prompt": "cowboy shot framed from mid-thigh up, 35mm lens, strong character presence",
+      "tags": ["cowboy", "35mm"],
+      "angle": "eye"
+    },
+    {
+      "id": "full_body",
+      "category": "camera",
+      "label": { "en": "Full Body", "vi": "Toàn thân" },
+      "prompt": "full-body shot with the entire figure in frame, head to feet, 35mm lens",
+      "tags": ["full-body"],
+      "angle": "eye"
+    },
+    {
+      "id": "low_angle_hero",
+      "category": "camera",
+      "label": { "en": "Low-Angle Hero", "vi": "Góc thấp hùng tráng" },
+      "prompt": "low-angle hero shot looking up at the character, 24mm wide lens, imposing silhouette",
+      "tags": ["low-angle", "wide"],
+      "angle": "low"
+    },
+    {
+      "id": "high_angle",
+      "category": "camera",
+      "label": { "en": "High Angle", "vi": "Góc cao nhìn xuống" },
+      "prompt": "high-angle shot looking down at the character, gentle foreshortening",
+      "tags": ["high-angle"],
+      "angle": "high"
+    },
+    {
+      "id": "over_shoulder",
+      "category": "camera",
+      "label": { "en": "Over-the-Shoulder", "vi": "Qua vai" },
+      "prompt": "over-the-shoulder composition with soft foreground framing and depth",
+      "tags": ["ots", "depth"],
+      "angle": "eye"
+    },
+    {
+      "id": "dutch_angle",
+      "category": "camera",
+      "label": { "en": "Dutch Angle", "vi": "Góc nghiêng (Dutch)" },
+      "prompt": "tilted dutch-angle framing for tension and dynamic energy",
+      "tags": ["dutch", "dynamic"],
+      "angle": "eye"
+    },
+    {
+      "id": "wide_establishing",
+      "category": "camera",
+      "label": { "en": "Wide Establishing", "vi": "Toàn cảnh rộng" },
+      "prompt": "wide establishing shot with the character small within a grand environment, 24mm lens",
+      "tags": ["wide", "environment"],
+      "angle": "eye"
+    }
   ]
 }

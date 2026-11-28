@@ -14,13 +14,14 @@ import uuid
 try:
     from http.server import BaseHTTPRequestHandler, HTTPServer
     from socketserver import ThreadingMixIn
+    from urllib.error import HTTPError
     from urllib.parse import parse_qs, unquote, urlparse
     from urllib.request import Request, urlopen
 except ImportError:
     from BaseHTTPServer import BaseHTTPRequestHandler, HTTPServer
     from SocketServer import ThreadingMixIn
     from urllib import unquote
-    from urllib2 import Request, urlopen
+    from urllib2 import HTTPError, Request, urlopen
     from urlparse import parse_qs, urlparse
 
 
@@ -87,7 +88,54 @@ CAT_MAP = {
     "\u52d5\u304d": "Action",
     "\u58c1": "Leaning",
     "\u632f\u308a\u8fd4\u308a": "Looking Back",
+    "膝立ち・四つん這い": "Kneeling / All Fours",
+    "寝そべり": "Lying Down",
+    "特殊": "Special",
+    "膝立ち": "Kneeling",
+    "横座り・女の子座り": "Side-Sitting",
+    "前かがみ": "Leaning Forward",
+    "のけぞり・反り": "Arching Back",
+    "ひねり": "Twisting",
+    "かわいい系": "Cute",
+    "胸寄せ・谷間強調系": "Chest Emphasis",
+    "セクシー・露骨寄り系": "Explicit Sexy",
+    "立位": "Standing (Couple)",
+    "顔寄せ系": "Faces Close (Couple)",
+    "正常位": "Missionary (Couple)",
+    "後背位": "From Behind (Couple)",
+    "座位": "Seated (Couple)",
+    "背面座位": "Reverse Seated (Couple)",
+    "騎乗位": "Riding (Couple)",
+    "側位": "Side-Lying (Couple)",
+    "対面座位": "Face-to-Face Seated (Couple)",
+    "立位密着": "Standing Embrace (Couple)",
+    "座位密着": "Seated Embrace (Couple)",
+    "密着": "Close Embrace (Couple)",
 }
+
+# Pose categories that are explicit and must stay behind the NSFW toggle.
+EXPLICIT_POSE_CATEGORIES = {
+    "Explicit Sexy",
+    "Chest Emphasis",
+    "Missionary (Couple)",
+    "From Behind (Couple)",
+    "Reverse Seated (Couple)",
+    "Riding (Couple)",
+    "Side-Lying (Couple)",
+    "Face-to-Face Seated (Couple)",
+}
+
+
+def _normalize_pose_item(item):
+    """Translate cached Japanese pose categories and flag explicit categories as NSFW."""
+    if not isinstance(item, dict):
+        return item
+    mapped = CAT_MAP.get(item.get("category", ""))
+    if mapped:
+        item["categoryEn"] = mapped
+    if item.get("categoryEn") in EXPLICIT_POSE_CATEGORIES or item.get("line") == "glamour":
+        item["isGlamour"] = True
+    return item
 
 ANGLE_MAP = {
     "\u6b63\u9762": "Front",
@@ -115,6 +163,73 @@ def fetch_pose_gallery_html():
     return fetch_remote_text(POSE_GALLERY_URL)
 
 
+MAX_PROXY_BYTES = 15 * 1024 * 1024  # 15 MB
+
+
+def fetch_remote_image(url):
+    """Fetch a remote image so the UI can re-encode it same-origin (needed to paste refs into chat)."""
+    parsed = urlparse(url or "")
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Only absolute http(s) image URLs are allowed")
+    try:
+        req = Request(url, headers={"User-Agent": "Mozilla/5.0 LeonardoStudio"})
+        resp = urlopen(req, timeout=20)
+        ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        data = resp.read(MAX_PROXY_BYTES + 1)
+    except HTTPError:
+        raise
+    except Exception:
+        data = subprocess.check_output(["curl.exe", "-sSL", "--max-time", "20", url])
+        ctype = ""
+    if not ctype.startswith("image/"):
+        guessed, _ = mimetypes.guess_type(parsed.path)
+        ctype = guessed or ctype
+    if not ctype.startswith("image/"):
+        raise ValueError("Remote resource is not an image")
+    if len(data) > MAX_PROXY_BYTES:
+        raise ValueError("Image exceeds 15 MB proxy limit")
+    return ctype, data
+
+
+def call_director_llm(payload):
+    """Forward a Director request to any OpenAI-compatible chat endpoint (Venice, Gemini, OpenAI, Ollama, LM Studio)."""
+    base = str(payload.get("baseUrl") or "").strip().rstrip("/")
+    model = str(payload.get("model") or "").strip()
+    api_key = str(payload.get("apiKey") or "").strip()
+    messages = payload.get("messages")
+    parsed = urlparse(base)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Director base URL must be an absolute http(s) URL")
+    if not model:
+        raise ValueError("Director model is required")
+    if not isinstance(messages, list) or not messages:
+        raise ValueError("Director messages are required")
+
+    try:
+        temperature = float(payload.get("temperature", 0.6))
+    except (TypeError, ValueError):
+        temperature = 0.6
+    body = json.dumps(
+        {"model": model, "messages": messages, "temperature": temperature},
+        ensure_ascii=False,
+    ).encode("utf-8")
+    headers = {"Content-Type": "application/json", "User-Agent": "LeonardoStudio/0.6"}
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
+    req = Request(base + "/chat/completions", data=body, headers=headers)
+    try:
+        resp = urlopen(req, timeout=90)
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:600]
+        raise ValueError("Provider returned HTTP {0}: {1}".format(exc.code, detail))
+    data = json.loads(resp.read().decode("utf-8", "replace"))
+    try:
+        content = data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise ValueError("Provider response did not contain a chat completion")
+    return {"content": content, "model": data.get("model", model)}
+
+
 def build_pose_catalog(force_refresh=False):
     """Fetch, normalize, and cache the online Pose Supermarket catalog."""
     ensure_dir(DATA_DIR)
@@ -123,6 +238,7 @@ def build_pose_catalog(force_refresh=False):
             with io.open(POSE_CATALOG_FILE, "r", encoding="utf-8") as f:
                 cached = json.loads(f.read())
             if isinstance(cached, dict) and cached.get("items"):
+                cached["items"] = [_normalize_pose_item(i) for i in cached["items"]]
                 return cached
         except Exception:
             pass
@@ -164,6 +280,7 @@ def build_pose_catalog(force_refresh=False):
             }
         )
 
+    items = [_normalize_pose_item(i) for i in items]
     catalog = {
         "total": len(items),
         "sourceUrl": POSE_GALLERY_URL,
@@ -303,6 +420,7 @@ DEFAULT_ART_DIRECTION = {
     "colorGrade": "neutral_natural",
     "gradeStrength": 50,
     "lighting": "auto",
+    "camera": "auto",
     "noBg": False,
     "nsfw": False,
 }
@@ -564,6 +682,22 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(502, {"error": str(exc), "items": []})
             return
 
+        if path == "/api/image-proxy":
+            qs = parse_qs(parsed.query)
+            target = qs.get("url", [""])[0]
+            try:
+                ctype, data = fetch_remote_image(target)
+            except Exception as exc:
+                self._send_json(502, {"error": str(exc)})
+                return
+            self.send_response(200)
+            self.send_header(str("Content-Type"), str(ctype))
+            self.send_header(str("Content-Length"), str(len(data)))
+            self.send_header(str("Cache-Control"), str("max-age=86400"))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         if path == "/api/export":
             state = read_state()
             self._send_json(
@@ -626,6 +760,14 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"ok": True, "url": url, "path": abs_path})
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
+            return
+
+        if path == "/api/director":
+            try:
+                body = self._read_json_body()
+                self._send_json(200, call_director_llm(body))
+            except Exception as exc:
+                self._send_json(502, {"error": str(exc)})
             return
 
         if path == "/api/open-folder":
