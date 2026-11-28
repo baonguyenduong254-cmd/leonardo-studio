@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "categories": [
+    { "id": "all", "label": { "en": "All", "vi": "Tất cả" } },
+    { "id": "poses", "label": { "en": "Poses", "vi": "Tư thế" } },
+    { "id": "anatomy", "label": { "en": "Anatomy", "vi": "Giải phẫu" } },
+    { "id": "lighting_film", "label": { "en": "Lighting & Film", "vi": "Ánh sáng & Điện ảnh" } },
+    { "id": "color_palettes", "label": { "en": "Color Palettes", "vi": "Bảng màu" } },
+    { "id": "github_styles", "label": { "en": "GitHub Taxonomies", "vi": "Kho GitHub & Style" } }
+  ],
+  "items": [
+    {
+      "id": "line_of_action",
+      "category": "poses",
+      "name": "Line of Action",
+      "url": "https://line-of-action.com/",
+      "tags": ["gesture", "timer", "faces", "hands"],
+      "description": {
+        "en": "Timed figure drawing, facial expressions, hands, feet, and animal gesture practice.",
+        "vi": "Luyện vẽ dáng người theo thời gian, biểu cảm khuôn mặt, bàn tay và động vật."
+      }
+    },
+    {
+      "id": "sketchdaily",
+      "category": "poses",
+      "name": "SketchDaily Reference",
+      "url": "https://reference.sketchdaily.net/",
+      "tags": ["gesture", "warmup", "full-body"],
+      "description": {
+        "en": "Fast warm-up reference generator for humans, animals, and environments.",
+        "vi": "Trang luyện ký họa nhanh với bộ lọc người, động vật và bối cảnh."
+      }
+    },
+    {
+      "id": "adorkastock",
+      "category": "poses",
+      "name": "AdorkaStock",
+      "url": "https://www.adorkastock.com/",
+      "tags": ["dynamic-poses", "action", "perspective"],
+      "description": {
+        "en": "Artist-run archive of dynamic, action, and perspective-heavy character poses.",
+        "vi": "Kho pose hành động, góc phối cảnh động do họa sĩ xây dựng."
+      }
+    },
+    {
+      "id": "posemy_art",
+      "category": "poses",
+      "name": "PoseMy.Art",
+      "url": "https://posemy.art/",
+      "tags": ["3d-mannequin", "camera-angle", "lighting"],
+      "description": {
+        "en": "Browser-based 3D mannequin poser with custom camera angles and lighting.",
+        "vi": "Công cụ dựng hình nộm 3D trực tiếp trên web, tùy chỉnh góc máy và ánh sáng."
+      }
+    },
+    {
+      "id": "ai_pose_gallery",
+      "category": "poses",
+      "name": "AI Pose Gallery",
+      "url": "https://ai-pose-gallery.pages.dev/",
+      "tags": ["catalog", "1439-poses", "builtin"],
+      "description": {
+        "en": "Built-in pose catalog source integrated into Leonardo Studio backend.",
+        "vi": "Nguồn thư viện 1.439 pose đã tích hợp sẵn trong backend Leonardo Studio."
+      }
+    },
+    {
+      "id": "posemaniacs",
+      "category": "anatomy",
+      "name": "PoseManiacs",
+      "url": "https://www.posemaniacs.com/",
+      "tags": ["3d-muscles", "ecorche", "rotatable"],
+      "description": {
+        "en": "Thousands of rotatable 3D ecorche muscle models for anatomy and tension studies.",
+        "vi": "Hàng nghìn mẫu giải phẫu cơ bắp 3D xoay mọi góc để nghiên cứu khối cơ."
+      }
+    },
+    {
+      "id": "proko_anatomy",
+      "category": "anatomy",
+      "name": "Proko Free Anatomy",
+      "url": "https://www.proko.com/",
+      "tags": ["skeleton", "landmarks", "proportions"],
+      "description": {
+        "en": "Free skeletal landmarks, proportion breakdowns, and figure drawing guides.",
+        "vi": "Tài liệu miễn phí về khung xương, tỷ lệ cơ thể và cấu trúc nhân vật."
+      }
+    },
+    {
+      "id": "drawabox",
+      "category": "anatomy",
+      "name": "Drawabox",
+      "url": "https://drawabox.com/",
+      "tags": ["perspective", "construction", "line-control"],
+      "description": {
+        "en": "Structured spatial reasoning, 3D form construction, and linework fundamentals.",
+        "vi": "Giáo trình miễn phí về dựng khối 3D, phối cảnh và kiểm soát nét vẽ."
+      }
+    },
+    {
+      "id": "filmgrab",
+      "category": "lighting_film",
+      "name": "FilmGrab",
+      "url": "https://film-grab.com/",
+      "tags": ["cinema", "framing", "color-grading"],
+      "description": {
+        "en": "Curated database of thousands of movie stills for framing and color grading study.",
+        "vi": "Kho ảnh cắt từ hàng nghìn bộ phim giúp học bố cục và color grading."
+      }
+    },
+    {
+      "id": "shot_cafe",
+      "category": "lighting_film",
+      "name": "Shot.Cafe",
+      "url": "https://shot.cafe/",
+      "tags": ["film-stills", "palette", "composition"],
+      "description": {
+        "en": "Searchable film and TV frames organized by genre, palette, and visual style.",
+        "vi": "Thư viện khung hình điện ảnh lọc theo thể loại, màu sắc và phong cách."
+      }
+    },
+    {
+      "id": "screenmusings",
+      "category": "lighting_film",
+      "name": "Screenmusings",
+      "url": "https://screenmusings.org/",
+      "tags": ["blu-ray", "chiaroscuro", "mood"],
+      "description": {
+        "en": "High-definition cinema screencaps showcasing dramatic lighting and mood.",
+        "vi": "Ảnh chụp độ phân giải cao từ phim để tham khảo ánh sáng và không khí."
+      }
+    },
+    {
+      "id": "animation_screencaps",
+      "category": "lighting_film",
+      "name": "Animation Screencaps",
+      "url": "https://animationscreencaps.com/",
+      "tags": ["ghibli", "stylized", "color-script"],
+      "description": {
+        "en": "High-res frames from animated films for stylized backgrounds and color scripts.",
+        "vi": "Kho khung hình phim hoạt hình chất lượng cao để học bối cảnh và color script."
+      }
+    },
+    {
+      "id": "reference_pictures",
+      "category": "lighting_film",
+      "name": "Reference.Pictures",
+      "url": "https://reference.pictures/",
+      "tags": ["dramatic-lighting", "rim-light", "portraits"],
+      "description": {
+        "en": "Artist-focused photo packs with dramatic chiaroscuro, rim, and studio lighting.",
+        "vi": "Bộ ảnh tham khảo chuyên biệt cho họa sĩ về ánh sáng chiaroscuro và rim light."
+      }
+    },
+    {
+      "id": "adobe_color",
+      "category": "color_palettes",
+      "name": "Adobe Color",
+      "url": "https://color.adobe.com/",
+      "tags": ["harmony", "wheel", "extract"],
+      "description": {
+        "en": "Color harmony builder and palette extractor from uploaded reference art.",
+        "vi": "Công cụ phối màu theo quy tắc hài hòa và trích xuất bảng màu từ ảnh."
+      }
+    },
+    {
+      "id": "color_hunt",
+      "category": "color_palettes",
+      "name": "Color Hunt",
+      "url": "https://colorhunt.co/",
+      "tags": ["curated", "4-color", "mood"],
+      "description": {
+        "en": "Open curated collection of 4-color palettes for quick art direction moods.",
+        "vi": "Bộ sưu tập bảng 4 màu miễn phí để chọn nhanh mood màu cho tranh."
+      }
+    },
+    {
+      "id": "coolors",
+      "category": "color_palettes",
+      "name": "Coolors",
+      "url": "https://coolors.co/",
+      "tags": ["generator", "contrast", "swatches"],
+      "description": {
+        "en": "Rapid palette generator and image color picker for consistent color grading.",
+        "vi": "Trình tạo bảng màu nhanh và lấy mẫu màu trực tiếp từ ảnh tham chiếu."
+      }
+    },
+    {
+      "id": "sdxl_prompt_styler",
+      "category": "github_styles",
+      "name": "twri/sdxl_prompt_styler",
+      "url": "https://github.com/twri/sdxl_prompt_styler",
+      "tags": ["github", "json-styles", "sdxl"],
+      "description": {
+        "en": "Open-source JSON style taxonomy (SAI, base, community) used as inspiration for our Style Registry.",
+        "vi": "Kho JSON phân loại phong cách mã nguồn mở (SAI, base, cộng đồng) dùng làm tham chiếu."
+      }
+    },
+    {
+      "id": "mj_styles_reference",
+      "category": "github_styles",
+      "name": "MidJourney Styles & Keywords Reference",
+      "url": "https://github.com/willwulfken/MidJourney-Styles-and-Keywords-Reference",
+      "tags": ["github", "mediums", "lighting", "shading"],
+      "description": {
+        "en": "Encyclopedia of visual mediums, lighting, shading, and material prompt keywords.",
+        "vi": "Bách khoa từ khóa chất liệu vẽ, ánh sáng, đánh bóng và vật liệu trên GitHub."
+      }
+    },
+    {
+      "id": "anhao_gallery",
+      "category": "github_styles",
+      "name": "Anhao Portrait & Outfit Gallery",
+      "url": "https://ai-pose-gallery.anhao.app/",
+      "tags": ["portraits", "outfits", "builtin"],
+      "description": {
+        "en": "Source for 1,499 CC0 portraits and 3,224 outfits cached by Leonardo Studio.",
+        "vi": "Nguồn 1.499 khuôn mặt CC0 và 3.224 trang phục được cache sẵn trong Leonardo Studio."
+      }
+    }
+  ]
+}

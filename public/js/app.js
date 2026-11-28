@@ -33,6 +33,8 @@
       copied: "Prompt copied to clipboard.",
       savedHistory: "Saved to history.",
       presetSaved: "Art Direction preset saved.",
+      refHubTitle: "Artist Reference & GitHub Style Hub",
+      refHubSubtitle: "Curated free pose, anatomy, lighting, color palette, and GitHub style resources.",
     },
     vi: {
       subtitle: "Studio Chỉ đạo Nghệ thuật Local-First",
@@ -65,6 +67,8 @@
       copied: "Đã sao chép prompt.",
       savedHistory: "Đã lưu vào lịch sử.",
       presetSaved: "Đã lưu preset Art Direction.",
+      refHubTitle: "Kho Tham khảo Họa sĩ & Style GitHub",
+      refHubSubtitle: "Tổng hợp các nguồn miễn phí về dáng, giải phẫu, ánh sáng, bảng màu và kho style GitHub.",
     },
   };
 
@@ -92,6 +96,8 @@
   };
 
   var registry = null;
+  var referenceSources = null;
+  var activeRefCategory = "all";
   var lang = "en";
   var quickAddKind = null;
   var saveTimer = null;
@@ -116,6 +122,7 @@
       if (dict[key]) el.textContent = dict[key];
     });
     populateArtDirectionSelects();
+    renderReferenceHub();
     renderOutput();
   }
 
@@ -447,6 +454,7 @@
     $("btn-add-pose").addEventListener("click", function () { openQuickAdd("pose"); });
     $("btn-add-outfit").addEventListener("click", function () { openQuickAdd("outfit"); });
     $("btn-quick-cancel").addEventListener("click", function () { $("quick-add-box").hidden = true; });
+    $("ref-search").addEventListener("input", renderReferenceGrid);
     $("btn-quick-save").addEventListener("click", function () {
       var name = $("quick-add-name").value.trim();
       var desc = $("quick-add-desc").value.trim();
@@ -466,6 +474,76 @@
     });
   }
 
+  function renderReferenceHub() {
+    if (!referenceSources) return;
+    var catsEl = $("ref-categories");
+    if (!catsEl) return;
+    catsEl.innerHTML = "";
+    (referenceSources.categories || []).forEach(function (cat) {
+      var btn = document.createElement("button");
+      btn.className = "ref-cat-btn" + (cat.id === activeRefCategory ? " active" : "");
+      btn.textContent = (cat.label && (cat.label[lang] || cat.label.en)) || cat.id;
+      btn.addEventListener("click", function () {
+        activeRefCategory = cat.id;
+        renderReferenceHub();
+      });
+      catsEl.appendChild(btn);
+    });
+    renderReferenceGrid();
+  }
+
+  function renderReferenceGrid() {
+    if (!referenceSources) return;
+    var grid = $("ref-grid");
+    if (!grid) return;
+    var query = ($("ref-search") && $("ref-search").value || "").trim().toLowerCase();
+    grid.innerHTML = "";
+    (referenceSources.items || [])
+      .filter(function (item) {
+        if (activeRefCategory !== "all" && item.category !== activeRefCategory) return false;
+        if (!query) return true;
+        var desc = (item.description && (item.description[lang] || item.description.en)) || "";
+        var hay = [item.name, desc].concat(item.tags || []).join(" ").toLowerCase();
+        return hay.indexOf(query) !== -1;
+      })
+      .forEach(function (item) {
+        var card = document.createElement("a");
+        card.className = "ref-card";
+        card.href = item.url;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+
+        var head = document.createElement("div");
+        head.className = "ref-card-head";
+        var title = document.createElement("span");
+        title.className = "ref-card-title";
+        title.textContent = item.name;
+        var arrow = document.createElement("span");
+        arrow.className = "version-pill";
+        arrow.textContent = "↗";
+        head.appendChild(title);
+        head.appendChild(arrow);
+
+        var descEl = document.createElement("p");
+        descEl.className = "ref-card-desc";
+        descEl.textContent = (item.description && (item.description[lang] || item.description.en)) || "";
+
+        var tagsEl = document.createElement("div");
+        tagsEl.className = "ref-tags";
+        (item.tags || []).forEach(function (t) {
+          var span = document.createElement("span");
+          span.className = "ref-tag";
+          span.textContent = t;
+          tagsEl.appendChild(span);
+        });
+
+        card.appendChild(head);
+        card.appendChild(descEl);
+        card.appendChild(tagsEl);
+        grid.appendChild(card);
+      });
+  }
+
   function syncArtControlsFromState() {
     var ad = state.settings.artDirection;
     $("toggle-nobg").checked = Boolean(ad.noBg);
@@ -481,10 +559,12 @@
     Promise.all([
       fetch("/api/state").then(function (r) { return r.json(); }),
       fetch("/data/art-direction-presets.json").then(function (r) { return r.json(); }),
+      fetch("/data/reference-sources.json").then(function (r) { return r.json(); }).catch(function () { return null; }),
     ])
       .then(function (results) {
         state = results[0] || state;
         registry = results[1];
+        referenceSources = results[2];
         populateAssetSelects();
         syncArtControlsFromState();
         renderHistory();

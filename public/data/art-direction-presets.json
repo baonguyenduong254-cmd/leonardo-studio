@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "styles": [
     {
       "id": "semi_real",
@@ -30,8 +30,8 @@
       "prompt": "photorealistic portrait photography, natural skin micro-texture, realistic lens optics",
       "tags": ["photo", "realistic", "3d"],
       "recommendedMedium": ["model_native"],
-      "recommendedShading": ["semi_realistic_shading", "soft_gradient"],
-      "incompatibleWith": ["lineless_painting", "hard_cel_shading", "graphite_pencil", "traditional_ink"],
+      "recommendedShading": ["semi_realistic_shading", "subsurface_skin"],
+      "incompatibleWith": ["lineless_painting", "hard_cel_shading", "graphite_pencil", "traditional_ink", "charcoal_sketch", "ink_wash", "woodcut_print"],
       "strength": "strong"
     },
     {
@@ -41,8 +41,8 @@
       "prompt": "Unreal Engine 5 style 3D character render, physically based materials, glossy 3D rendering",
       "tags": ["3d", "render", "ue5"],
       "recommendedMedium": ["model_native"],
-      "recommendedShading": ["semi_realistic_shading", "soft_gradient"],
-      "incompatibleWith": ["lineless_painting", "hard_cel_shading", "graphite_pencil", "traditional_ink"],
+      "recommendedShading": ["semi_realistic_shading", "ambient_occlusion"],
+      "incompatibleWith": ["lineless_painting", "hard_cel_shading", "graphite_pencil", "traditional_ink", "charcoal_sketch", "ink_wash", "woodcut_print"],
       "strength": "strong"
     },
     {
@@ -62,7 +62,7 @@
       "label": { "en": "Painterly Fantasy", "vi": "Hội họa giả tưởng" },
       "prompt": "painterly fantasy concept art illustration, rich atmospheric depth, expressive brushwork",
       "tags": ["fantasy", "painterly", "concept-art"],
-      "recommendedMedium": ["digital_hand_painted", "oil_painting"],
+      "recommendedMedium": ["digital_hand_painted", "oil_painting", "gouache"],
       "recommendedShading": ["painterly_brush_shading", "high_contrast_tonal"],
       "incompatibleWith": [],
       "strength": "standard"
@@ -74,7 +74,7 @@
       "prompt": "1990s retro anime cel-animated aesthetic, subtle film grain, classic OVA color palette",
       "tags": ["retro", "anime", "cel"],
       "recommendedMedium": ["traditional_ink", "marker_illustration"],
-      "recommendedShading": ["hard_cel_shading"],
+      "recommendedShading": ["hard_cel_shading", "flat_graphic"],
       "incompatibleWith": [],
       "strength": "standard"
     },
@@ -88,6 +88,94 @@
       "recommendedShading": ["high_contrast_tonal", "semi_realistic_shading"],
       "incompatibleWith": [],
       "strength": "standard"
+    },
+    {
+      "id": "art_nouveau",
+      "category": "style",
+      "label": { "en": "Art Nouveau", "vi": "Nghệ thuật Tân cổ điển (Art Nouveau)" },
+      "prompt": "ornate Art Nouveau decorative illustration inspired by Alphonse Mucha, flowing organic motifs and gilded framing",
+      "tags": ["art-nouveau", "decorative", "vintage"],
+      "recommendedMedium": ["watercolor", "traditional_ink", "gouache"],
+      "recommendedShading": ["flat_graphic", "soft_gradient"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "ukiyo_e",
+      "category": "style",
+      "label": { "en": "Ukiyo-e Woodblock", "vi": "Tranh khắc gỗ Ukiyo-e" },
+      "prompt": "traditional Japanese Ukiyo-e woodblock print aesthetic, flattened perspective, crisp stylized patterns",
+      "tags": ["ukiyo-e", "japanese", "print"],
+      "recommendedMedium": ["woodcut_print", "ink_wash", "watercolor"],
+      "recommendedShading": ["flat_graphic"],
+      "incompatibleWith": [],
+      "strength": "strong"
+    },
+    {
+      "id": "noir_comic",
+      "category": "style",
+      "label": { "en": "Graphic Noir Comic", "vi": "Truyện tranh Noir" },
+      "prompt": "gritty graphic noir comic book aesthetic, stark ink shadows, dramatic pulp framing",
+      "tags": ["noir", "comic", "graphic"],
+      "recommendedMedium": ["traditional_ink", "charcoal_sketch"],
+      "recommendedShading": ["high_contrast_tonal", "cross_hatching"],
+      "incompatibleWith": [],
+      "strength": "strong"
+    },
+    {
+      "id": "pastoral_anime",
+      "category": "style",
+      "label": { "en": "Pastoral Anime", "vi": "Anime đồng quê dịu nhẹ" },
+      "prompt": "warm hand-painted pastoral anime feature aesthetic, lush foliage, gentle nostalgic atmosphere",
+      "tags": ["anime", "pastoral", "gouache"],
+      "recommendedMedium": ["gouache", "watercolor", "digital_hand_painted"],
+      "recommendedShading": ["soft_gradient", "painterly_brush_shading"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "concept_art_aaa",
+      "category": "style",
+      "label": { "en": "AAA Game Concept Art", "vi": "Concept Art Game AAA" },
+      "prompt": "AAA video game character concept art, disciplined material callouts, atmospheric storytelling",
+      "tags": ["concept-art", "game", "digital"],
+      "recommendedMedium": ["digital_hand_painted", "model_native"],
+      "recommendedShading": ["painterly_brush_shading", "semi_realistic_shading", "ambient_occlusion"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "baroque_classical",
+      "category": "style",
+      "label": { "en": "Classical Baroque", "vi": "Cổ điển Baroque" },
+      "prompt": "classical Baroque fine art portraiture, rich fabric drapery, museum-grade chiaroscuro composition",
+      "tags": ["classical", "baroque", "fine-art"],
+      "recommendedMedium": ["oil_painting", "charcoal_sketch"],
+      "recommendedShading": ["high_contrast_tonal", "painterly_brush_shading", "subsurface_skin"],
+      "incompatibleWith": [],
+      "strength": "strong"
+    },
+    {
+      "id": "fashion_editorial",
+      "category": "style",
+      "label": { "en": "Fashion Editorial", "vi": "Tạp chí Thời trang" },
+      "prompt": "high-fashion editorial lookbook aesthetic, crisp garment tailoring, poised magazine framing",
+      "tags": ["editorial", "fashion", "clean"],
+      "recommendedMedium": ["model_native", "marker_illustration", "watercolor"],
+      "recommendedShading": ["subsurface_skin", "soft_gradient"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "pixel_art",
+      "category": "style",
+      "label": { "en": "Retro Pixel Art", "vi": "Nghệ thuật Pixel cổ điển" },
+      "prompt": "crisp 16-bit retro pixel art character illustration, deliberate dithering and limited sprite palette",
+      "tags": ["pixel", "retro", "sprite"],
+      "recommendedMedium": ["model_native"],
+      "recommendedShading": ["flat_graphic", "hard_cel_shading"],
+      "incompatibleWith": [],
+      "strength": "strong"
     }
   ],
   "drawing_medium": [
@@ -187,10 +275,54 @@
       "label": { "en": "Marker Illustration", "vi": "Bút Marker" },
       "prompt": "alcohol marker illustration on smooth Bristol paper, crisp layered marker fills and clean graphic edges",
       "tags": ["traditional", "marker", "illustration"],
-      "recommendedShading": ["hard_cel_shading", "soft_gradient"],
+      "recommendedShading": ["hard_cel_shading", "soft_gradient", "flat_graphic"],
       "incompatibleWith": [],
       "stripStylePhrases": ["glossy 3D rendering"],
       "strength": "standard"
+    },
+    {
+      "id": "charcoal_sketch",
+      "category": "drawing_medium",
+      "label": { "en": "Charcoal Sketch", "vi": "Than vẽ (Charcoal)" },
+      "prompt": "expressive vine and compressed charcoal drawing on toned rag paper, velvety darks, smudged midtones, and raw gesture",
+      "tags": ["traditional", "monochrome", "charcoal", "paper"],
+      "recommendedShading": ["high_contrast_tonal", "graphite_blending"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": ["polished skin shading", "glossy 3D rendering", "photorealistic portrait photography"],
+      "strength": "strong"
+    },
+    {
+      "id": "gouache",
+      "category": "drawing_medium",
+      "label": { "en": "Gouache Painting", "vi": "Màu bột Gouache" },
+      "prompt": "matte opaque gouache painting on illustration board, velvety flat pigment layers and crisp brush edges",
+      "tags": ["traditional", "gouache", "matte", "paper"],
+      "recommendedShading": ["painterly_brush_shading", "flat_graphic", "soft_gradient"],
+      "incompatibleWith": ["ue5_3d"],
+      "stripStylePhrases": ["glossy 3D rendering"],
+      "strength": "standard"
+    },
+    {
+      "id": "ink_wash",
+      "category": "drawing_medium",
+      "label": { "en": "Sumi-e Ink Wash", "vi": "Thủy mặc (Ink Wash)" },
+      "prompt": "traditional East Asian sumi-e ink wash painting on rice paper, calligraphic dry-brush strokes and atmospheric ink dilution",
+      "tags": ["traditional", "monochrome", "ink", "sumi-e"],
+      "recommendedShading": ["soft_gradient", "high_contrast_tonal"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": ["polished skin shading", "glossy 3D rendering", "Unreal Engine 5 style 3D character render"],
+      "strength": "strong"
+    },
+    {
+      "id": "woodcut_print",
+      "category": "drawing_medium",
+      "label": { "en": "Woodcut / Linocut Print", "vi": "In khắc gỗ / Linocut" },
+      "prompt": "hand-carved woodcut block print on textured mulberry paper, bold gouged relief marks and ink press grain",
+      "tags": ["traditional", "monochrome", "printmaking"],
+      "recommendedShading": ["flat_graphic", "cross_hatching", "high_contrast_tonal"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": ["polished skin shading", "glossy 3D rendering", "photorealistic portrait photography"],
+      "strength": "strong"
     }
   ],
   "linework": [
@@ -241,6 +373,22 @@
       "prompt": "lineless painting approach, no outer outlines, forms defined purely by value and color shapes",
       "tags": ["lineless", "painterly", "shapes"],
       "incompatibleWith": ["photorealistic", "ue5_3d"]
+    },
+    {
+      "id": "woodcut_engraving",
+      "category": "linework",
+      "label": { "en": "Engraved / Woodcut Lines", "vi": "Nét khắc gỗ / Đồng bản" },
+      "prompt": "carved parallel engraving lines and crisp woodcut contour hatching",
+      "tags": ["engraving", "woodcut", "print"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"]
+    },
+    {
+      "id": "delicate_ink_wash",
+      "category": "linework",
+      "label": { "en": "Calligraphic Brush Line", "vi": "Nét cọ thư pháp" },
+      "prompt": "fluid calligraphic ink brush lines tapering effortlessly into soft pigment edges",
+      "tags": ["calligraphy", "brush", "ink"],
+      "incompatibleWith": ["ue5_3d"]
     }
   ],
   "shading": [
@@ -306,6 +454,33 @@
       "tags": ["dramatic", "contrast", "tonal"],
       "incompatibleWith": [],
       "stripStylePhrases": []
+    },
+    {
+      "id": "subsurface_skin",
+      "category": "shading",
+      "label": { "en": "Subsurface Scattering", "vi": "Tán xạ dưới da (SSS)" },
+      "prompt": "subtle subsurface light scattering on skin, ears, and translucent fabric edges",
+      "tags": ["sss", "skin", "realistic"],
+      "incompatibleWith": ["woodcut_print"],
+      "stripStylePhrases": []
+    },
+    {
+      "id": "ambient_occlusion",
+      "category": "shading",
+      "label": { "en": "Ambient Occlusion", "vi": "Bóng tiếp xúc (AO)" },
+      "prompt": "crisp ambient occlusion contact shadows grounding folds, hair, and armor seams",
+      "tags": ["ao", "depth", "3d"],
+      "incompatibleWith": [],
+      "stripStylePhrases": []
+    },
+    {
+      "id": "flat_graphic",
+      "category": "shading",
+      "label": { "en": "Flat Graphic Tone", "vi": "Mảng màu phẳng (Flat)" },
+      "prompt": "clean flat graphic color blocks with minimal tonal modeling and crisp silhouette separation",
+      "tags": ["flat", "graphic", "poster"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": ["polished skin shading", "glossy 3D rendering"]
     }
   ],
   "color_grading": [
@@ -364,6 +539,38 @@
       "prompt": "monochrome charcoal and graphite gray scale on warm ivory paper tone",
       "tags": ["monochrome", "grayscale", "graphite"],
       "swatches": ["#1f2937", "#6b7280", "#f5f5dc"]
+    },
+    {
+      "id": "neon_synthwave",
+      "category": "color_grading",
+      "label": { "en": "Neon Synthwave", "vi": "Neon Magenta & Cyan" },
+      "prompt": "electric magenta and cyan synthwave color grading with deep indigo shadows",
+      "tags": ["chromatic", "neon", "cyberpunk"],
+      "swatches": ["#ec4899", "#06b6d4", "#1e1b4b"]
+    },
+    {
+      "id": "sepia_archival",
+      "category": "color_grading",
+      "label": { "en": "Sepia Archival", "vi": "Sepia hoài cổ" },
+      "prompt": "warm archival sepia monochrome toning on aged parchment paper",
+      "tags": ["chromatic", "vintage", "sepia"],
+      "swatches": ["#78350f", "#d6b88d", "#fef3c7"]
+    },
+    {
+      "id": "verdant_pastoral",
+      "category": "color_grading",
+      "label": { "en": "Verdant Pastoral", "vi": "Xanh thiên nhiên Ghibli" },
+      "prompt": "fresh emerald greens and warm cream sunlight harmony reminiscent of pastoral cinema",
+      "tags": ["chromatic", "nature", "pastoral"],
+      "swatches": ["#15803d", "#fde68a", "#064e3b"]
+    },
+    {
+      "id": "noir_bw",
+      "category": "color_grading",
+      "label": { "en": "High-Contrast Noir B&W", "vi": "Đen trắng Noir tương phản cao" },
+      "prompt": "stark black-and-white silver gelatin contrast with crushed ink blacks and crisp highlights",
+      "tags": ["monochrome", "noir", "bw"],
+      "swatches": ["#000000", "#71717a", "#ffffff"]
     }
   ],
   "lighting": [
@@ -408,6 +615,34 @@
       "label": { "en": "Shallow Bokeh Glow", "vi": "Ánh sáng xóa phông Bokeh" },
       "prompt": "soft ambient backlighting with shallow depth-of-field bokeh highlights",
       "tags": ["bokeh", "soft"]
+    },
+    {
+      "id": "overcast_diffused",
+      "category": "lighting",
+      "label": { "en": "Overcast Diffused", "vi": "Ánh sáng dịu ngày u ám" },
+      "prompt": "soft omnidirectional overcast daylight with gentle shadowless wrap",
+      "tags": ["soft", "diffused", "natural"]
+    },
+    {
+      "id": "neon_backlight",
+      "category": "lighting",
+      "label": { "en": "Neon Rim & Backlight", "vi": "Đèn Neon hắt ngược" },
+      "prompt": "vivid dual-tone neon backlighting reflecting across hair and metallic edges",
+      "tags": ["neon", "cyberpunk", "rim"]
+    },
+    {
+      "id": "studio_softbox",
+      "category": "lighting",
+      "label": { "en": "Studio Softbox Key", "vi": "Đèn Softbox Studio" },
+      "prompt": "clean studio softbox three-point lighting with crisp catchlights in the eyes",
+      "tags": ["studio", "portrait", "clean"]
+    },
+    {
+      "id": "god_rays",
+      "category": "lighting",
+      "label": { "en": "Atmospheric God Rays", "vi": "Tia sáng xuyên mây (God Rays)" },
+      "prompt": "dramatic crepuscular god rays piercing through mist and dusty air",
+      "tags": ["volumetric", "atmospheric", "dramatic"]
     }
   ]
 }

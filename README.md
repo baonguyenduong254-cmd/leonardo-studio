@@ -13,12 +13,15 @@
 ### Overview
 **Leonardo Studio** (`v0.4.0`) is a desktop & local-web **Art Direction Studio** designed for creators who want a **0-API-cost** workflow using their existing **ChatGPT**, **Venice AI**, or **Gemini** chat subscriptions—controlling not only **Character + Pose + Outfit + Scene**, but also **Drawing Medium**, **Linework**, **Shading**, and **Color Grading** as four independent visual systems.
 
-### Art Direction Architecture (`v0.4.0`)
-- **4 Independent Visual Systems** (`public/data/art-direction-presets.json`):
-  1. **Drawing Medium** (`Model Native`, `Graphite Pencil`, `Colored Pencil`, `Digital Hand-Painted`, `Traditional Ink`, `Watercolor`, `Oil Painting`, `Marker Illustration`)
-  2. **Linework** (`Clean Fine Lines`, `Expressive Sketch`, `Pressure-Sensitive Lines`, `Bold Ink Contours`, `Organic Rough Lines`, `Lineless Painting`)
-  3. **Shading** (`Soft Gradient`, `Hard Cel Shading`, `Semi-Realistic Shading`, `Cross-Hatching`, `Graphite Blending`, `Painterly Brush Shading`, `High-Contrast Tonal`)
-  4. **Color Grading** (`Neutral Natural`, `Cinematic Teal & Orange`, `Autumn Amber`, `Cold Winter`, `Vintage Film`, `Pastel Dream`, `Monochrome Graphite`) + **Grading Strength (0–100%)**
+### Art Direction Architecture (`v0.4.1`)
+- **67 Curated Presets across 4 Independent Visual Systems** (`public/data/art-direction-presets.json`, enriched from open-source GitHub style taxonomies like `twri/sdxl_prompt_styler` and `willwulfken/MidJourney-Styles-and-Keywords-Reference`):
+  1. **Base Styles (16):** `2.5D Semi-Real`, `2.5D Anime CG`, `Photorealistic`, `UE5 / 3D Render`, `Manhwa / Webtoon`, `Painterly Fantasy`, `90s Retro Cel`, `Cyberpunk`, `Art Nouveau`, `Ukiyo-e Woodblock`, `Graphic Noir Comic`, `Pastoral Anime`, `AAA Game Concept Art`, `Classical Baroque`, `Fashion Editorial`, `Retro Pixel Art`.
+  2. **Drawing Medium (12):** `Model Native`, `Graphite Pencil`, `Colored Pencil`, `Digital Hand-Painted`, `Traditional Ink`, `Watercolor`, `Oil Painting`, `Marker Illustration`, `Charcoal Sketch`, `Gouache Painting`, `Sumi-e Ink Wash`, `Woodcut / Linocut Print`.
+  3. **Linework (8):** `Clean Fine Lines`, `Expressive Sketch`, `Pressure-Sensitive Lines`, `Bold Ink Contours`, `Organic Rough Lines`, `Lineless Painting`, `Engraved / Woodcut Lines`, `Calligraphic Brush Line`.
+  4. **Shading (10):** `Soft Gradient`, `Hard Cel Shading`, `Semi-Realistic Shading`, `Cross-Hatching`, `Graphite Blending`, `Painterly Brush Shading`, `High-Contrast Tonal`, `Subsurface Scattering`, `Ambient Occlusion`, `Flat Graphic Tone`.
+  5. **Color Grading (11) + Grading Strength (0–100%):** `Neutral Natural`, `Cinematic Teal & Orange`, `Autumn Amber`, `Cold Winter`, `Vintage Film`, `Pastel Dream`, `Monochrome Graphite`, `Neon Synthwave`, `Sepia Archival`, `Verdant Pastoral`, `High-Contrast Noir B&W`.
+  6. **Lighting (10):** `Auto`, `Volumetric Rim`, `Chiaroscuro`, `Golden Hour`, `Low Angle Key`, `Shallow Bokeh Glow`, `Overcast Diffused`, `Neon Rim & Backlight`, `Studio Softbox Key`, `Atmospheric God Rays`.
+- **Artist Reference & GitHub Style Hub** (`public/data/reference-sources.json`): Built-in filterable directory linking to 19 curated artist reference sites (Line of Action, SketchDaily, AdorkaStock, PoseMy.Art, PoseManiacs, Proko, Drawabox, FilmGrab, Shot.Cafe, Screenmusings, Animation Screencaps, Reference.Pictures, Adobe Color, Color Hunt, Coolors) and GitHub prompt/style repositories.
 - **Basic / Advanced Mode:** Toggle between quick `Style + Medium + Color Grading + Lighting` controls or full granular control with recommended shading badges.
 - **Prompt Compiler & Validator** (`public/js/prompt-compiler.js`): Automatically strips conflicting default gloss phrases (e.g. `polished skin shading` when using `Graphite Pencil`), flags style/medium/color conflicts, resolves pose vs. scene collisions with pose priority, and preserves character & outfit identity.
 - **Schema v2 & Migration** (`server.py`): Preserves existing `characters`, `poses`, `outfits`, and `history` while adding `schemaVersion: 2`, `stylePresets`, and `settings.artDirection`.
