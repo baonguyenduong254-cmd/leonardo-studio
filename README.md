@@ -1,27 +1,71 @@
-# AI Art Studio MVP
+# Leonardo Studio
 
-Ứng dụng studio tạo ảnh AI theo luồng **0 đồng API** (tận dụng trực tiếp gói chat **ChatGPT / Venice AI / Gemini** sẵn có của người dùng) và lưu dữ liệu **Local-first** (hỗ trợ Export/Import JSON để đồng bộ qua **Google Drive**).
+> **Local-First, Zero-API AI Art Workbench** — Select **Character / Portrait + Pose + Outfit + Style**, synthesize a complete prompt, and generate directly inside embedded **ChatGPT**, **Venice AI**, or **Gemini** using your existing chat accounts.
 
-## Tính năng chính trong bản MVP
-1. **Asset Hub (Kho tài nguyên local):**
-   - **Characters:** Lưu nhân vật kèm ảnh **Portrait**, **Hero**, và đặc điểm ngoại hình cố định.
-   - **Poses:** Kết nối/mở nhanh tới [AI Pose Gallery](https://ai-pose-gallery.pages.dev/) và lưu kho pose cá nhân (upload ảnh hoặc dán link + mô tả tư thế).
-   - **Outfits:** Lưu trang phục từ file ảnh local hoặc link online.
-2. **Studio Composer & AI Prompting:**
-   - Chọn nhanh `[Character] + [Pose] + [Outfit]`, nhập ý tưởng cảnh + chọn tag phong cách.
-   - **Tự ghép Final Prompt** hoặc **Copy Meta-Prompt** để nhờ AI Agent (Gemini / ChatGPT / Antigravity) viết prompt chi tiết.
-3. **Sensitivity Router & Live Launcher:**
-   - Tự đánh giá từ khoá nhạy cảm/tự do trong prompt để gợi ý **Venice AI** hoặc **ChatGPT** (có nút chuyển thủ công).
-   - Liệt kê checklist ảnh reference cần đính kèm, mở nhanh thư mục ảnh local (`data/uploads/`), tự copy prompt và mở thẳng tab **ChatGPT** hoặc **Venice AI**.
-4. **Dữ liệu Local & Google Drive:**
-   - Toàn bộ ảnh và cấu hình nằm trong thư mục `data/` (`data/studio.json` và `data/uploads/`).
-   - Có nút **Export JSON** / **Import JSON** để sao lưu hoặc đồng bộ qua Google Drive giữa các máy.
+[English](#english) · [Tiếng Việt](#tieng-viet)
 
-## Cách chạy trên Windows
-- **Cách 1 (Khuyên dùng — Desktop App):** Double-click vào file `start_desktop.bat` để mở ứng dụng Electron nhúng thẳng **ChatGPT / Venice AI / Gemini / Pose-Outfit-Model Gallery** kèm tự động điền prompt 1-click.
-- **Cách 2 (Web App qua trình duyệt):** Double-click vào file `start_studio.bat`.
-- **Cách 3 (Chạy thủ công):** Chạy lệnh trong terminal:
-  ```powershell
-  py server.py
-  ```
-  Sau đó mở trình duyệt tại `http://127.0.0.1:8765`.
+---
+
+<a id="english"></a>
+
+## English
+
+### Overview
+**Leonardo Studio** (`v0.3.1`) is a desktop & local-web AI art studio designed for creators who want a **0-API-cost** workflow using their existing **ChatGPT**, **Venice AI**, or **Gemini** chat subscriptions—without re-uploading references or losing character consistency.
+
+### Key Features
+- **3-in-1 Visual Supermarket (6,100+ Assets):**
+  - **Characters & Faces:** Manage your own characters (`Portrait` + `Hero` images + fixed appearance traits) or pick from **1,499 CC0 Portraits** (`Short`, `Medium`, `Long`, `Updo`) via `ai-pose-gallery.anhao.app`.
+  - **Poses:** Browse **1,439 Poses** categorized by body framing (`Standard`, `Glamour`, `Upper Body`, `2 Characters`) and camera angle (`Front`, `3/4 Diagonal`, `Side`, `High Angle`, `Low Angle`).
+  - **Outfits:** Browse **3,224 Outfits** across `Fashion`, `Anime`, `GIA Anime`, and `Shisei`, or save your own outfits from local images or links.
+- **Embedded Model Switcher (`<webview>` in Electron):**
+  - Switch effortlessly between **ChatGPT**, **Venice AI**, **Gemini**, **Pose / Outfit / Model Gallery**, or any **Custom Port** (`http://127.0.0.1:7860`, etc.) directly inside the app window with persistent login sessions.
+  - **1-Click Auto-Fill & Send:** Synthesizes your selected assets + scene + style and injects/submits directly into the active embedded chat.
+- **Creator Controls:**
+  - **Detailed Style & Lighting Tray:** Includes `2.5D Semi-Real`, `2.5D Anime CG`, `Photorealistic`, `UE5 / 3D Render`, `Manhwa / Webtoon`, `Painterly Fantasy`, `90s Retro Cel`, `Cyberpunk`, plus `Volumetric Rim`, `Chiaroscuro`, `Golden Hour`, `Low Angle`, and `Shallow Bokeh`.
+  - **No BG Mode:** 1-click toggle to isolate the character on a clean transparent/solid background.
+  - **NSFW Toggle & Smart Routing:** Toggle `NSFW: ON / OFF` to show or filter glamour/sensitive items; sensitive prompts automatically highlight and offer a quick switch to **Venice AI**.
+  - **Bilingual UI (`EN | VI`) & `Translate EN`:** Switch the studio interface between English and Vietnamese, and translate embedded foreign gallery sites into English in 1 click.
+- **Local-First Storage & Backup:**
+  - All user assets and history are stored locally under `data/` (`data/studio.json` and `data/uploads/`).
+  - **Export / Import JSON** for effortless backup or syncing via **Google Drive**.
+
+### Quick Start (Windows)
+1. **Desktop App (Recommended — Full Embedded Viewports):**
+   - Double-click **`start_desktop.bat`** (requires Python on PATH; portable Node.js + Electron are bundled in the portable release).
+   - Or if running from source, install Electron once (`npm install`) and run `npm start`.
+2. **Browser Mode:**
+   - Double-click **`start_studio.bat`** or run `py server.py`, then open `http://127.0.0.1:8765`.
+
+---
+
+<a id="tieng-viet"></a>
+
+## Tiếng Việt
+
+### Tổng quan
+**Leonardo Studio** (`v0.3.1`) là ứng dụng xưởng sáng tác ảnh AI theo hướng **0 đồng API** — tận dụng trực tiếp tài khoản **ChatGPT**, **Venice AI** hoặc **Gemini** sẵn có của bạn, kết hợp sẵn kho tài nguyên **Khuôn mặt · Tư thế · Trang phục** lưu cục bộ trên máy.
+
+### Tính năng nổi bật
+- **Siêu thị 3-trong-1 (hơn 6.100 mẫu có sẵn):**
+  - **Nhân vật & Khuôn mặt (`Characters`):** Lưu nhân vật riêng (ảnh `Portrait`, `Hero`, mô tả ngoại hình cố định) hoặc chọn nhanh từ **1.499 khuôn mặt CC0** chia theo độ dài tóc (`Tóc ngắn`, `Tóc vừa`, `Tóc dài`, `Buộc/Búi`).
+  - **Kho Pose (`Poses`):** Duyệt **1.439 mẫu tư thế** phân mục rõ ràng (`Tiêu chuẩn`, `Gợi cảm`, `Nửa thân`, `2 người`) và lọc theo góc máy (`Front`, `3/4 Diagonal`, `Side`, `High Angle`, `Low Angle`).
+  - **Kho Trang phục (`Outfits`):** Duyệt **3.224 bộ trang phục** từ `anhao.app` (`Fashion`, `Anime`, `GIA Anime`, `Shisei`) hoặc tự thêm trang phục riêng từ ảnh local / link.
+- **Chuyển đổi AI Agent trực tiếp ngay trong App:**
+  - Chọn **`ChatGPT` | `Venice AI` | `Gemini` | `Pose / Outfit / Model` | `Custom Port`** trực tiếp trong cửa sổ Electron Desktop (nhớ đăng nhập lâu dài, không nhảy ra trình duyệt ngoài).
+  - Bấm **`Send`** để tự động ghép prompt, điền thẳng vào khung chat và gửi luôn với 1 click.
+- **Bộ công cụ sáng tác chuyên sâu:**
+  - **Bảng Phong cách & Ánh sáng (`Styles`):** Hỗ trợ sẵn **`2.5D Semi-Real`**, **`2.5D Anime CG`**, **`Photorealistic`**, **`UE5 / 3D Render`**, **`Manhwa / Webtoon`**, **`Painterly Fantasy`**, **`90s Retro Cel`**, **`Cyberpunk`** cùng các preset ánh sáng & góc máy.
+  - **Chế độ Không nền (`No BG`):** Bật 1-click để xuất nhân vật tách nền sạch.
+  - **Nút bật/tắt `NSFW: ON / OFF` & Điều hướng thông minh:** Lọc nhanh nội dung SFW/Glamour và tự động gợi ý chuyển sang **Venice AI** khi prompt có yếu tố nhạy cảm.
+  - **Song ngữ `EN | VI` & `Translate EN`:** Đổi giao diện Anh/Việt và dịch nhanh các kho tài nguyên tiếng Trung/Nhật sang tiếng Anh.
+- **Lưu trữ Local & Đồng bộ Google Drive:**
+  - Toàn bộ dữ liệu và ảnh upload lưu trong thư mục `data/` (`data/studio.json` và `data/uploads/`).
+  - Hỗ trợ **Export / Import JSON** để sao lưu hoặc đồng bộ qua **Google Drive**.
+
+### Cách chạy nhanh trên Windows
+1. **Bản Desktop App (Khuyên dùng — nhúng thẳng ChatGPT / Venice / Gemini):**
+   - Giải nén bản Portable và double-click **`start_desktop.bat`**.
+   - Nếu chạy từ mã nguồn gốc: chạy `npm install` lần đầu rồi chạy `npm start`.
+2. **Chế độ Trình duyệt Web:**
+   - Double-click **`start_studio.bat`** hoặc chạy `py server.py`, sau đó mở `http://127.0.0.1:8765`.
