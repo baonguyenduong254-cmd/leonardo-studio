@@ -248,6 +248,9 @@
     var corpus = [
       intent,
       character && character.traits,
+      character && character.silhouette,
+      character && character.vibe,
+      character && character.age,
       character && character.name,
       outfit && outfit.description,
       outfit && outfit.name,
@@ -317,18 +320,21 @@
     lines.push("Create one finished image.");
 
     if (character) {
-      var traits = str(character.traits);
       var who = str(character.name).replace(/\s*\((starter|portrait)\)\s*$/i, "");
-      if (character.source === "market") {
-        lines.push(
-          "Character: the person shown in image " +
-            charRef +
-            (traits ? " (" + traits.replace(/\s*\(.*$/, "") + ")" : "") +
-            "."
-        );
+      var identityParts = [
+        str(character.age),
+        str(character.hair),
+        str(character.eyes),
+        str(character.silhouette) ? "silhouette: " + str(character.silhouette) : "",
+        str(character.vibe),
+        str(character.traits),
+      ].filter(Boolean);
+      var traits = identityParts.join(", ");
+      if (character.source === "market" && !traits) {
+        lines.push("Character: the person shown in image " + charRef + ".");
       } else {
         var charLine = who && traits ? who + " — " + traits : who || traits;
-        lines.push("Character: " + sentence(charLine) + (charRef ? " Identity reference: image " + charRef + "." : ""));
+        lines.push("Character: " + sentence(charLine) + (charRef ? " Face/hair reference: image " + charRef + "." : ""));
       }
     }
 

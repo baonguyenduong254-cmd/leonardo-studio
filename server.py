@@ -245,24 +245,29 @@ def build_pose_catalog(force_refresh=False):
 
     html = fetch_pose_gallery_html()
     marker = html.find("const D=")
-    if marker == -1:
-        raise ValueError("Could not locate pose catalog data in gallery HTML")
-    arr_start = html.find("[", marker)
-    if arr_start == -1:
-        raise ValueError("Could not locate pose array start in gallery HTML")
-    raw_items, _ = json.JSONDecoder().raw_decode(html, arr_start)
+    if marker != -1:
+        arr_start = html.find("[", marker)
+        if arr_start == -1:
+            raise ValueError("Could not locate pose array start in gallery HTML")
+        raw_items, _ = json.JSONDecoder().raw_decode(html, arr_start)
+        base_url = POSE_GALLERY_URL
+    else:
+        raw_items = json.loads(fetch_remote_text(ANHAO_BASE + "data/pose-zh.json"))
+        base_url = ANHAO_BASE
     items = []
     for row in raw_items:
-        line_jp = row.get("\u7cfb\u7d71", "")
+        line_jp = row.get("\u7cfb\u7d71") or row.get("\u4f53\u7cfb") or ""
         line_key, line_en = LINE_MAP.get(line_jp, ("standard", line_jp or "Standard"))
-        cat_jp = row.get("\u5206\u985e", "")
+        if "\u6027\u611f" in line_jp or "\u7f20\u7ef5" in line_jp:
+            line_key = "glamour"
+        cat_jp = row.get("\u5206\u985e") or row.get("\u5206\u7c7b") or ""
         cat_en = CAT_MAP.get(cat_jp, cat_jp or "Pose")
-        angle_jp = row.get("\u30a2\u30f3\u30b0\u30eb", "")
+        angle_jp = row.get("\u30a2\u30f3\u30b0\u30eb") or row.get("\u89d2\u5ea6") or ""
         angle_en = ANGLE_MAP.get(angle_jp, angle_jp or "Front")
-        code = row.get("\u30dd\u30fc\u30ba\u756a\u53f7", "")
-        name_jp = row.get("\u30dd\u30fc\u30ba\u540d", "")
-        thumb_rel = row.get("\u30b5\u30e0\u30cd", "")
-        full_rel = row.get("\u539f\u5bf8", "")
+        code = row.get("\u30dd\u30fc\u30ba\u756a\u53f7") or row.get("\u59ff\u52bf\u7f16\u53f7") or ""
+        name_jp = row.get("\u30dd\u30fc\u30ba\u540d") or row.get("\u59ff\u52bf\u540d\u79f0") or ""
+        thumb_rel = row.get("\u30b5\u30e0\u30cd") or row.get("\u7f29\u7565\u56fe") or ""
+        full_rel = row.get("\u539f\u5bf8") or row.get("\u539f\u56fe") or ""
         items.append(
             {
                 "id": row.get("id", ""),
@@ -274,8 +279,8 @@ def build_pose_catalog(force_refresh=False):
                 "name": name_jp,
                 "angle": angle_jp,
                 "angleEn": angle_en,
-                "thumbUrl": POSE_GALLERY_URL + thumb_rel.lstrip("/") if thumb_rel else "",
-                "fullUrl": POSE_GALLERY_URL + full_rel.lstrip("/") if full_rel else "",
+                "thumbUrl": base_url + thumb_rel.lstrip("/") if thumb_rel else "",
+                "fullUrl": base_url + full_rel.lstrip("/") if full_rel else "",
                 "isGlamour": line_key == "glamour",
             }
         )
@@ -283,7 +288,7 @@ def build_pose_catalog(force_refresh=False):
     items = [_normalize_pose_item(i) for i in items]
     catalog = {
         "total": len(items),
-        "sourceUrl": POSE_GALLERY_URL,
+        "sourceUrl": base_url,
         "items": items,
     }
     write_utf8(POSE_CATALOG_FILE, json.dumps(catalog, indent=2, ensure_ascii=False))
@@ -422,7 +427,7 @@ DEFAULT_ART_DIRECTION = {
     "lighting": "auto",
     "camera": "auto",
     "noBg": False,
-    "nsfw": False,
+    "nsfw": True,
 }
 
 
