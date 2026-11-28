@@ -239,6 +239,7 @@
   var p2Tab = "poses";
   var p2Filter = "all";
   var p2AngleFilter = "all";
+  var p2CategoryFilter = "all";
   var p2Page = 1;
 
   var activeAgent = "chatgpt";
@@ -539,7 +540,7 @@
 
     if (angleEl) {
       angleEl.innerHTML = "";
-      angleEl.hidden = p2Tab !== "poses";
+      angleEl.hidden = false;
       if (p2Tab === "poses") {
         ["all", "Front", "3/4 Diagonal", "Side", "High Angle", "Low Angle"].forEach(function (ang) {
           var b = document.createElement("button");
@@ -548,6 +549,29 @@
           b.textContent = ang === "all" ? (lang === "vi" ? "Mọi góc" : "All Angles") : ang;
           b.addEventListener("click", function () {
             p2AngleFilter = ang;
+            p2Page = 1;
+            renderPhase2Market();
+          });
+          angleEl.appendChild(b);
+        });
+      } else {
+        var outfitCats = [
+          { id: "all", en: "All Categories", vi: "Mọi loại" },
+          { id: "lingerie", en: "Lingerie & Sleepwear (416)", vi: "Đồ lót & Đồ ngủ (416)" },
+          { id: "sexy", en: "Sexy / Glamour (279)", vi: "Đồ Sexy (279)" },
+          { id: "swimwear", en: "Swimwear (141)", vi: "Đồ bơi (141)" },
+          { id: "cosplay", en: "Cosplay & Uniforms (100)", vi: "Cosplay & Đồng phục (100)" },
+          { id: "party", en: "Party & Evening (114)", vi: "Dạ hội / Tiệc (114)" },
+          { id: "fantasy", en: "Fantasy & Traditional (152)", vi: "Cổ trang / Fantasy (152)" },
+          { id: "casual", en: "Seasonal & Casual", vi: "Thường ngày & Mùa" },
+        ];
+        outfitCats.forEach(function (oc) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "filter-pill" + (oc.id === p2CategoryFilter ? " active" : "");
+          b.textContent = lang === "vi" ? oc.vi : oc.en;
+          b.addEventListener("click", function () {
+            p2CategoryFilter = oc.id;
             p2Page = 1;
             renderPhase2Market();
           });
@@ -563,15 +587,16 @@
     }
 
     var q = ($("p2-search") && $("p2-search").value || "").trim().toLowerCase();
-    // Always unfiltered (NSFW / Glamour included by default!)
+    // Always unfiltered (NSFW / Lingerie / Glamour included by default!)
     var filtered = catalog.items.filter(function (item) {
       if (p2Filter !== "all") {
         if (p2Tab === "poses" && item.line !== p2Filter) return false;
         if (p2Tab === "outfits" && item.source !== p2Filter) return false;
       }
       if (p2Tab === "poses" && p2AngleFilter !== "all" && item.angleEn !== p2AngleFilter) return false;
+      if (p2Tab === "outfits" && p2CategoryFilter !== "all" && item.categoryKey !== p2CategoryFilter) return false;
       if (!q) return true;
-      var hay = [item.name, item.categoryEn, item.angleEn, item.description, item.sourceEn, item.code]
+      var hay = [item.name, item.categoryEn, item.category, item.angleEn, item.description, item.sourceEn, item.code]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -600,7 +625,7 @@
       meta.className = "market-card-meta";
       meta.textContent = p2Tab === "poses"
         ? [item.categoryEn, item.angleEn].filter(Boolean).join(" · ")
-        : [item.sourceEn, item.category].filter(Boolean).join(" · ");
+        : [item.sourceEn, item.categoryEn || item.category].filter(Boolean).join(" · ");
       card.appendChild(img);
       card.appendChild(title);
       card.appendChild(meta);
@@ -1221,6 +1246,7 @@
         p2Tab = btn.getAttribute("data-p2-tab");
         p2Filter = "all";
         p2AngleFilter = "all";
+        p2CategoryFilter = "all";
         p2Page = 1;
         loadCatalog(p2Tab).then(renderPhase2Market);
       });

@@ -510,6 +510,38 @@ def build_pose_catalog(force_refresh=False):
     return catalog
 
 
+OUTFIT_CAT_MAP = {
+    "\u5185\u8863\u30fb\u7761\u8863": ("lingerie", "Lingerie & Sleepwear"),
+    "\u5c45\u5bb6\u4e0e\u7761\u8863": ("lingerie", "Lingerie & Sleepwear"),
+    "\u6027\u611f\u7a7f\u642d": ("sexy", "Sexy / Glamour"),
+    "\u6cf3\u88c5\u30fb\u5ea6\u5047": ("swimwear", "Swimwear"),
+    "\u6cf3\u88c5": ("swimwear", "Swimwear"),
+    "\u804c\u4e1a\u4e0e\u89d2\u8272\u626e\u6f14": ("cosplay", "Cosplay & Uniforms"),
+    "\u5236\u670d\u4e0e\u6821\u56ed\u98ce": ("cosplay", "Cosplay & Uniforms"),
+    "\u5076\u50cf\u4e0e\u821e\u53f0": ("cosplay", "Cosplay & Uniforms"),
+    "\u6d3e\u5bf9\u30fb\u793c\u670d": ("party", "Party & Evening"),
+    "\u793c\u670d\u4e0e\u6d3e\u5bf9": ("party", "Party & Evening"),
+    "\u5947\u5e7b": ("fantasy", "Fantasy & Traditional"),
+    "\u548c\u670d": ("fantasy", "Fantasy & Traditional"),
+    "\u4e2d\u56fd\u5386\u4ee3": ("fantasy", "Fantasy & Traditional"),
+    "\u6d1b\u4e3d\u5854\u4e0e\u5730\u96f7\u7cfb": ("fantasy", "Fantasy & Traditional"),
+    "\u519b\u4e8b\u4e0e\u79d1\u5e7b": ("fantasy", "Fantasy & Traditional"),
+}
+
+
+def _normalize_outfit_item(item):
+    """Add English categoryKey/categoryEn and flag lingerie/sexy/swimwear items."""
+    if not isinstance(item, dict):
+        return item
+    cat = item.get("category", "")
+    cat_key, cat_en = OUTFIT_CAT_MAP.get(cat, ("casual", "Seasonal & Casual"))
+    item["categoryKey"] = cat_key
+    item["categoryEn"] = cat_en
+    if cat_key in ("lingerie", "sexy", "swimwear"):
+        item["isGlamour"] = True
+    return item
+
+
 def build_outfit_catalog(force_refresh=False):
     """Fetch, normalize, and cache the 1,400+ Outfit Supermarket catalog from ai-pose-gallery.anhao.app."""
     ensure_dir(DATA_DIR)
@@ -518,6 +550,7 @@ def build_outfit_catalog(force_refresh=False):
             with io.open(OUTFIT_CATALOG_FILE, "r", encoding="utf-8") as f:
                 cached = json.loads(f.read())
             if isinstance(cached, dict) and cached.get("items"):
+                cached["items"] = [_normalize_outfit_item(i) for i in cached["items"]]
                 return cached
         except Exception:
             pass
@@ -566,6 +599,7 @@ def build_outfit_catalog(force_refresh=False):
                 }
             )
 
+    items = [_normalize_outfit_item(i) for i in items]
     catalog = {
         "total": len(items),
         "sourceUrl": ANHAO_BASE,
@@ -618,6 +652,7 @@ def build_portrait_catalog(force_refresh=False):
             }
         )
 
+    items = [_normalize_outfit_item(i) for i in items]
     catalog = {
         "total": len(items),
         "sourceUrl": ANHAO_BASE,
