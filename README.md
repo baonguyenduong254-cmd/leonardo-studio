@@ -11,7 +11,17 @@
 ## English
 
 ### Overview
-**Leonardo Studio** (`v0.3.1`) is a desktop & local-web AI art studio designed for creators who want a **0-API-cost** workflow using their existing **ChatGPT**, **Venice AI**, or **Gemini** chat subscriptions—without re-uploading references or losing character consistency.
+**Leonardo Studio** (`v0.4.0`) is a desktop & local-web **Art Direction Studio** designed for creators who want a **0-API-cost** workflow using their existing **ChatGPT**, **Venice AI**, or **Gemini** chat subscriptions—controlling not only **Character + Pose + Outfit + Scene**, but also **Drawing Medium**, **Linework**, **Shading**, and **Color Grading** as four independent visual systems.
+
+### Art Direction Architecture (`v0.4.0`)
+- **4 Independent Visual Systems** (`public/data/art-direction-presets.json`):
+  1. **Drawing Medium** (`Model Native`, `Graphite Pencil`, `Colored Pencil`, `Digital Hand-Painted`, `Traditional Ink`, `Watercolor`, `Oil Painting`, `Marker Illustration`)
+  2. **Linework** (`Clean Fine Lines`, `Expressive Sketch`, `Pressure-Sensitive Lines`, `Bold Ink Contours`, `Organic Rough Lines`, `Lineless Painting`)
+  3. **Shading** (`Soft Gradient`, `Hard Cel Shading`, `Semi-Realistic Shading`, `Cross-Hatching`, `Graphite Blending`, `Painterly Brush Shading`, `High-Contrast Tonal`)
+  4. **Color Grading** (`Neutral Natural`, `Cinematic Teal & Orange`, `Autumn Amber`, `Cold Winter`, `Vintage Film`, `Pastel Dream`, `Monochrome Graphite`) + **Grading Strength (0–100%)**
+- **Basic / Advanced Mode:** Toggle between quick `Style + Medium + Color Grading + Lighting` controls or full granular control with recommended shading badges.
+- **Prompt Compiler & Validator** (`public/js/prompt-compiler.js`): Automatically strips conflicting default gloss phrases (e.g. `polished skin shading` when using `Graphite Pencil`), flags style/medium/color conflicts, resolves pose vs. scene collisions with pose priority, and preserves character & outfit identity.
+- **Schema v2 & Migration** (`server.py`): Preserves existing `characters`, `poses`, `outfits`, and `history` while adding `schemaVersion: 2`, `stylePresets`, and `settings.artDirection`.
 
 ### Key Features
 - **3-in-1 Visual Supermarket (6,100+ Assets):**

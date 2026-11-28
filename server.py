@@ -292,6 +292,56 @@ def build_portrait_catalog(force_refresh=False):
 
 DEFAULT_PORT = int(os.environ.get("STUDIO_PORT", "8765"))
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB
+SCHEMA_VERSION = 2
+
+DEFAULT_ART_DIRECTION = {
+    "mode": "basic",
+    "style": "semi_real",
+    "medium": "model_native",
+    "linework": "clean_fine_lines",
+    "shading": "soft_gradient",
+    "colorGrade": "neutral_natural",
+    "gradeStrength": 50,
+    "lighting": "auto",
+    "noBg": False,
+    "nsfw": False,
+}
+
+
+def _normalize_art_direction(raw):
+    """Merge partial artDirection settings with defaults and sanitize values."""
+    merged = dict(DEFAULT_ART_DIRECTION)
+    if isinstance(raw, dict):
+        for key in DEFAULT_ART_DIRECTION:
+            if key in raw and raw[key] is not None:
+                merged[key] = raw[key]
+    merged["mode"] = "advanced" if merged.get("mode") == "advanced" else "basic"
+    try:
+        strength = int(merged.get("gradeStrength", 50))
+    except (TypeError, ValueError):
+        strength = 50
+    merged["gradeStrength"] = max(0, min(100, strength))
+    merged["noBg"] = bool(merged.get("noBg", False))
+    merged["nsfw"] = bool(merged.get("nsfw", False))
+    return merged
+
+
+def migrate_state(data):
+    """Migrate v1/unversioned studio state to Schema v2 without losing user data."""
+    source = data if isinstance(data, dict) else {}
+    raw_settings = source.get("settings")
+    settings = dict(raw_settings) if isinstance(raw_settings, dict) else {}
+    settings["artDirection"] = _normalize_art_direction(settings.get("artDirection"))
+
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        "characters": list(source.get("characters", [])) if isinstance(source.get("characters"), list) else [],
+        "poses": list(source.get("poses", [])) if isinstance(source.get("poses"), list) else [],
+        "outfits": list(source.get("outfits", [])) if isinstance(source.get("outfits"), list) else [],
+        "stylePresets": list(source.get("stylePresets", [])) if isinstance(source.get("stylePresets"), list) else [],
+        "settings": settings,
+        "history": list(source.get("history", [])) if isinstance(source.get("history"), list) else [],
+    }
 
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
@@ -359,39 +409,35 @@ def ensure_storage():
                     ),
                 }
             ],
+            "stylePresets": [],
+            "settings": {"artDirection": dict(DEFAULT_ART_DIRECTION)},
             "history": [],
         }
-        dumped = json.dumps(starter_state, indent=2, ensure_ascii=False)
+        migrated = migrate_state(starter_state)
+        dumped = json.dumps(migrated, indent=2, ensure_ascii=False)
         write_utf8(STATE_FILE, dumped)
 
 
 def read_state():
-    """Read current studio state from disk."""
+    """Read current studio state from disk, migrating older schemas if needed."""
     ensure_storage()
     try:
         with io.open(STATE_FILE, "r", encoding="utf-8") as f:
             data = json.loads(f.read())
         if not isinstance(data, dict):
             raise ValueError("Invalid state root")
-        return {
-            "characters": data.get("characters", []),
-            "poses": data.get("poses", []),
-            "outfits": data.get("outfits", []),
-            "history": data.get("history", []),
-        }
+        migrated = migrate_state(data)
+        if data.get("schemaVersion") != SCHEMA_VERSION:
+            write_utf8(STATE_FILE, json.dumps(migrated, indent=2, ensure_ascii=False))
+        return migrated
     except Exception:
-        return {"characters": [], "poses": [], "outfits": [], "history": []}
+        return migrate_state({})
 
 
 def write_state(payload):
-    """Persist sanitized studio state to disk."""
+    """Persist sanitized Schema v2 studio state to disk."""
     ensure_storage()
-    clean = {
-        "characters": payload.get("characters", []) if isinstance(payload.get("characters"), list) else [],
-        "poses": payload.get("poses", []) if isinstance(payload.get("poses"), list) else [],
-        "outfits": payload.get("outfits", []) if isinstance(payload.get("outfits"), list) else [],
-        "history": payload.get("history", []) if isinstance(payload.get("history"), list) else [],
-    }
+    clean = migrate_state(payload)
     dumped = json.dumps(clean, indent=2, ensure_ascii=False)
     write_utf8(STATE_FILE, dumped)
     return clean

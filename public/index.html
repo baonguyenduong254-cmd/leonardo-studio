@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leonardo Studio — Art Direction Studio</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">LS</span>
+      <div>
+        <h1>Leonardo Studio <span class="version-pill">v0.4.0</span></h1>
+        <p class="subtitle" data-i18n="subtitle">Local-First Art Direction Studio</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="seg-group" role="group" aria-label="Language">
+        <button class="seg-btn active" data-lang="en">EN</button>
+        <button class="seg-btn" data-lang="vi">VI</button>
+      </div>
+      <button id="btn-export" class="btn btn-ghost" data-i18n="exportBtn">Export JSON</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Column 1: Content (Character + Pose + Outfit + Scene) -->
+    <section class="panel" id="content-panel">
+      <div class="panel-header">
+        <h2 data-i18n="contentTitle">1. Subject & Scene</h2>
+        <div class="toggles">
+          <label class="toggle-chip"><input type="checkbox" id="toggle-nobg" /> <span data-i18n="noBg">No BG</span></label>
+          <label class="toggle-chip warn"><input type="checkbox" id="toggle-nsfw" /> <span>NSFW</span></label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="select-character" data-i18n="characterLabel">Character</label>
+          <button class="link-btn" id="btn-add-character" data-i18n="addBtn">+ Add</button>
+        </div>
+        <select id="select-character"></select>
+        <p class="hint" id="character-traits-preview"></p>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="select-pose" data-i18n="poseLabel">Pose</label>
+          <button class="link-btn" id="btn-add-pose" data-i18n="addBtn">+ Add</button>
+        </div>
+        <select id="select-pose"></select>
+        <p class="hint" id="pose-desc-preview"></p>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="select-outfit" data-i18n="outfitLabel">Outfit</label>
+          <button class="link-btn" id="btn-add-outfit" data-i18n="addBtn">+ Add</button>
+        </div>
+        <select id="select-outfit"></select>
+        <p class="hint" id="outfit-desc-preview"></p>
+      </div>
+
+      <div class="field-group">
+        <label for="input-scene" data-i18n="sceneLabel">Scene / Environment</label>
+        <textarea id="input-scene" rows="3" placeholder="e.g., snow-covered ruined stone courtyard under pale moonlight"></textarea>
+      </div>
+
+      <div class="panel-sub" id="quick-add-box" hidden>
+        <h3 id="quick-add-title">Add Asset</h3>
+        <input type="text" id="quick-add-name" placeholder="Name" />
+        <textarea id="quick-add-desc" rows="2" placeholder="Traits / description"></textarea>
+        <div class="row-actions">
+          <button class="btn btn-primary" id="btn-quick-save" data-i18n="saveBtn">Save</button>
+          <button class="btn btn-ghost" id="btn-quick-cancel" data-i18n="cancelBtn">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 2: Art Direction (4 Independent Visual Systems) -->
+    <section class="panel" id="art-direction-panel">
+      <div class="panel-header">
+        <h2 data-i18n="artDirectionTitle">2. Art Direction</h2>
+        <div class="seg-group" role="group" aria-label="Art Direction Mode">
+          <button class="seg-btn active" data-mode="basic" data-i18n="modeBasic">Basic</button>
+          <button class="seg-btn" data-mode="advanced" data-i18n="modeAdvanced">Advanced</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="select-saved-preset" data-i18n="savedPresetsLabel">Saved Art Presets</label>
+          <button class="link-btn" id="btn-save-preset" data-i18n="savePresetBtn">+ Save Current</button>
+        </div>
+        <select id="select-saved-preset"></select>
+      </div>
+
+      <div class="field-group">
+        <label for="select-style" data-i18n="baseStyleLabel">Base Style</label>
+        <select id="select-style"></select>
+      </div>
+
+      <div class="field-group">
+        <label for="select-medium" data-i18n="mediumLabel">Drawing Medium</label>
+        <select id="select-medium"></select>
+      </div>
+
+      <div class="field-group advanced-only" id="group-linework">
+        <label for="select-linework" data-i18n="lineworkLabel">Linework</label>
+        <select id="select-linework"></select>
+      </div>
+
+      <div class="field-group advanced-only" id="group-shading">
+        <div class="field-label-row">
+          <label for="select-shading" data-i18n="shadingLabel">Shading</label>
+          <span class="rec-badge" id="shading-rec-badge" hidden>★ Recommended</span>
+        </div>
+        <select id="select-shading"></select>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <label for="select-color-grade" data-i18n="colorGradeLabel">Color Grading</label>
+          <div class="swatches" id="grade-swatches"></div>
+        </div>
+        <select id="select-color-grade"></select>
+      </div>
+
+      <div class="field-group advanced-only" id="group-grade-strength">
+        <div class="field-label-row">
+          <label for="range-grade-strength" data-i18n="gradeStrengthLabel">Grading Strength</label>
+          <span class="value-badge" id="grade-strength-val">50%</span>
+        </div>
+        <input type="range" id="range-grade-strength" min="0" max="100" value="50" />
+      </div>
+
+      <div class="field-group">
+        <label for="select-lighting" data-i18n="lightingLabel">Lighting</label>
+        <select id="select-lighting"></select>
+      </div>
+    </section>
+
+    <!-- Column 3: Prompt Compiler, Warnings & Output -->
+    <section class="panel" id="output-panel">
+      <div class="panel-header">
+        <h2 data-i18n="promptOutputTitle">3. Compiled Prompt</h2>
+        <span class="schema-pill">Schema v2</span>
+      </div>
+
+      <div id="warnings-container" class="warnings-list"></div>
+
+      <textarea id="prompt-preview" class="prompt-box" rows="12" readonly></textarea>
+
+      <div class="row-actions">
+        <button class="btn btn-primary" id="btn-copy-prompt" data-i18n="copyPromptBtn">Copy Prompt</button>
+        <button class="btn btn-secondary" id="btn-save-history" data-i18n="saveHistoryBtn">Save to History</button>
+      </div>
+      <p class="status-msg" id="status-msg"></p>
+
+      <div class="history-box">
+        <h3 data-i18n="historyTitle">Recent History</h3>
+        <ul id="history-list" class="history-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/prompt-compiler.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

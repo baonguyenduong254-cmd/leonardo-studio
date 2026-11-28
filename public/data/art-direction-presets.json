@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "styles": [
+    {
+      "id": "semi_real",
+      "category": "style",
+      "label": { "en": "2.5D Semi-Real", "vi": "2.5D Bán tả thực" },
+      "prompt": "2.5D semi-realistic illustration, refined facial proportions, polished skin shading",
+      "tags": ["illustration", "semi-real", "balanced"],
+      "recommendedMedium": ["model_native", "digital_hand_painted"],
+      "recommendedShading": ["soft_gradient", "semi_realistic_shading"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "anime_cg",
+      "category": "style",
+      "label": { "en": "2.5D Anime CG", "vi": "2.5D Anime CG" },
+      "prompt": "high-detail 2.5D anime CG illustration, luminous eyes, stylized hair strands, polished skin shading",
+      "tags": ["anime", "cg", "stylized"],
+      "recommendedMedium": ["model_native", "digital_hand_painted"],
+      "recommendedShading": ["soft_gradient", "hard_cel_shading"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "photorealistic",
+      "category": "style",
+      "label": { "en": "Photorealistic", "vi": "Ảnh tả thực" },
+      "prompt": "photorealistic portrait photography, natural skin micro-texture, realistic lens optics",
+      "tags": ["photo", "realistic", "3d"],
+      "recommendedMedium": ["model_native"],
+      "recommendedShading": ["semi_realistic_shading", "soft_gradient"],
+      "incompatibleWith": ["lineless_painting", "hard_cel_shading", "graphite_pencil", "traditional_ink"],
+      "strength": "strong"
+    },
+    {
+      "id": "ue5_3d",
+      "category": "style",
+      "label": { "en": "UE5 / 3D Render", "vi": "UE5 / Kết xuất 3D" },
+      "prompt": "Unreal Engine 5 style 3D character render, physically based materials, glossy 3D rendering",
+      "tags": ["3d", "render", "ue5"],
+      "recommendedMedium": ["model_native"],
+      "recommendedShading": ["semi_realistic_shading", "soft_gradient"],
+      "incompatibleWith": ["lineless_painting", "hard_cel_shading", "graphite_pencil", "traditional_ink"],
+      "strength": "strong"
+    },
+    {
+      "id": "manhwa",
+      "category": "style",
+      "label": { "en": "Manhwa / Webtoon", "vi": "Manhwa / Webtoon" },
+      "prompt": "modern Korean manhwa webtoon illustration, sleek expressive character art, clean digital coloring",
+      "tags": ["manhwa", "webtoon", "comic"],
+      "recommendedMedium": ["digital_hand_painted", "model_native"],
+      "recommendedShading": ["hard_cel_shading", "soft_gradient"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "painterly_fantasy",
+      "category": "style",
+      "label": { "en": "Painterly Fantasy", "vi": "Hội họa giả tưởng" },
+      "prompt": "painterly fantasy concept art illustration, rich atmospheric depth, expressive brushwork",
+      "tags": ["fantasy", "painterly", "concept-art"],
+      "recommendedMedium": ["digital_hand_painted", "oil_painting"],
+      "recommendedShading": ["painterly_brush_shading", "high_contrast_tonal"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "retro_cel",
+      "category": "style",
+      "label": { "en": "90s Retro Cel", "vi": "Anime Cel thập niên 90" },
+      "prompt": "1990s retro anime cel-animated aesthetic, subtle film grain, classic OVA color palette",
+      "tags": ["retro", "anime", "cel"],
+      "recommendedMedium": ["traditional_ink", "marker_illustration"],
+      "recommendedShading": ["hard_cel_shading"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    },
+    {
+      "id": "cyberpunk",
+      "category": "style",
+      "label": { "en": "Cyberpunk", "vi": "Cyberpunk tương lai" },
+      "prompt": "cyberpunk futuristic visual style, high-tech atmospheric glow, sleek urban contrast",
+      "tags": ["cyberpunk", "sci-fi", "neon"],
+      "recommendedMedium": ["model_native", "digital_hand_painted"],
+      "recommendedShading": ["high_contrast_tonal", "semi_realistic_shading"],
+      "incompatibleWith": [],
+      "strength": "standard"
+    }
+  ],
+  "drawing_medium": [
+    {
+      "id": "model_native",
+      "category": "drawing_medium",
+      "label": { "en": "Model Native", "vi": "Mặc định của Model" },
+      "prompt": "model-native rendering without forcing physical drawing tools",
+      "tags": ["native", "default", "digital"],
+      "recommendedShading": ["soft_gradient", "semi_realistic_shading", "hard_cel_shading"],
+      "incompatibleWith": [],
+      "stripStylePhrases": [],
+      "strength": "standard"
+    },
+    {
+      "id": "graphite_pencil",
+      "category": "drawing_medium",
+      "label": { "en": "Graphite Pencil", "vi": "Bút chì graphite" },
+      "prompt": "traditional graphite pencil illustration on textured paper, visible pencil grain, pressure variation, subtle eraser marks, and natural hand-drawn imperfections",
+      "tags": ["traditional", "monochrome", "paper", "pencil"],
+      "recommendedShading": ["cross_hatching", "graphite_blending", "high_contrast_tonal"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": [
+        "polished skin shading",
+        "glossy 3D rendering",
+        "Unreal Engine 5 style 3D character render",
+        "photorealistic portrait photography",
+        "natural skin micro-texture",
+        "realistic lens optics",
+        "physically based materials"
+      ],
+      "strength": "strong"
+    },
+    {
+      "id": "colored_pencil",
+      "category": "drawing_medium",
+      "label": { "en": "Colored Pencil", "vi": "Chì màu" },
+      "prompt": "hand-drawn colored pencil illustration on toothy art paper, layered waxy pigment strokes and visible paper grain",
+      "tags": ["traditional", "colored", "paper", "pencil"],
+      "recommendedShading": ["cross_hatching", "graphite_blending", "soft_gradient"],
+      "incompatibleWith": [],
+      "stripStylePhrases": ["glossy 3D rendering", "polished skin shading"],
+      "strength": "standard"
+    },
+    {
+      "id": "digital_hand_painted",
+      "category": "drawing_medium",
+      "label": { "en": "Digital Hand-Painted", "vi": "Vẽ tay kỹ thuật số" },
+      "prompt": "digital hand-painted artwork created in Clip Studio Paint and Photoshop, intentional digital brush strokes and artist-drawn rendering",
+      "tags": ["digital", "hand-painted", "brush"],
+      "recommendedShading": ["painterly_brush_shading", "semi_realistic_shading", "soft_gradient"],
+      "incompatibleWith": [],
+      "stripStylePhrases": [],
+      "strength": "standard"
+    },
+    {
+      "id": "traditional_ink",
+      "category": "drawing_medium",
+      "label": { "en": "Traditional Ink", "vi": "Mực truyền thống" },
+      "prompt": "traditional black ink pen and brush illustration on cotton paper, expressive line weight variation and crisp ink blacks",
+      "tags": ["traditional", "monochrome", "ink", "paper"],
+      "recommendedShading": ["cross_hatching", "high_contrast_tonal", "hard_cel_shading"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": [
+        "polished skin shading",
+        "glossy 3D rendering",
+        "Unreal Engine 5 style 3D character render",
+        "photorealistic portrait photography"
+      ],
+      "strength": "strong"
+    },
+    {
+      "id": "watercolor",
+      "category": "drawing_medium",
+      "label": { "en": "Watercolor", "vi": "Màu nước" },
+      "prompt": "traditional watercolor painting on cold-press cotton paper, translucent pigment washes, soft color blooms, and delicate paper texture",
+      "tags": ["traditional", "watercolor", "paper"],
+      "recommendedShading": ["soft_gradient", "painterly_brush_shading"],
+      "incompatibleWith": ["ue5_3d"],
+      "stripStylePhrases": ["glossy 3D rendering", "polished skin shading"],
+      "strength": "standard"
+    },
+    {
+      "id": "oil_painting",
+      "category": "drawing_medium",
+      "label": { "en": "Oil Painting", "vi": "Sơn dầu" },
+      "prompt": "classical oil painting on woven canvas, rich impasto brushwork, layered pigment blending, and tactile paint texture",
+      "tags": ["traditional", "oil", "canvas"],
+      "recommendedShading": ["painterly_brush_shading", "high_contrast_tonal", "semi_realistic_shading"],
+      "incompatibleWith": [],
+      "stripStylePhrases": ["glossy 3D rendering"],
+      "strength": "standard"
+    },
+    {
+      "id": "marker_illustration",
+      "category": "drawing_medium",
+      "label": { "en": "Marker Illustration", "vi": "Bút Marker" },
+      "prompt": "alcohol marker illustration on smooth Bristol paper, crisp layered marker fills and clean graphic edges",
+      "tags": ["traditional", "marker", "illustration"],
+      "recommendedShading": ["hard_cel_shading", "soft_gradient"],
+      "incompatibleWith": [],
+      "stripStylePhrases": ["glossy 3D rendering"],
+      "strength": "standard"
+    }
+  ],
+  "linework": [
+    {
+      "id": "clean_fine_lines",
+      "category": "linework",
+      "label": { "en": "Clean Fine Lines", "vi": "Nét mảnh sạch sẽ" },
+      "prompt": "delicate clean fine linework, precise consistent contours",
+      "tags": ["clean", "fine", "precise"],
+      "incompatibleWith": []
+    },
+    {
+      "id": "expressive_sketch",
+      "category": "linework",
+      "label": { "en": "Expressive Sketch", "vi": "Nét phác thảo biểu cảm" },
+      "prompt": "expressive sketch linework with visible construction lines and loose energetic strokes",
+      "tags": ["sketch", "loose", "construction"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"]
+    },
+    {
+      "id": "pressure_sensitive",
+      "category": "linework",
+      "label": { "en": "Pressure-Sensitive Lines", "vi": "Nét thanh đậm theo lực nhấn" },
+      "prompt": "tapered pressure-sensitive stylus linework with dynamic thick-to-thin weight variation",
+      "tags": ["tapered", "stylus", "dynamic"],
+      "incompatibleWith": []
+    },
+    {
+      "id": "bold_ink_contours",
+      "category": "linework",
+      "label": { "en": "Bold Ink Contours", "vi": "Viền mực đậm" },
+      "prompt": "bold graphic ink contours, high-contrast comic-style outer outlines",
+      "tags": ["bold", "ink", "comic"],
+      "incompatibleWith": ["photorealistic"]
+    },
+    {
+      "id": "organic_rough",
+      "category": "linework",
+      "label": { "en": "Organic Rough Lines", "vi": "Nét thô tự nhiên" },
+      "prompt": "organic slightly rough textured linework with natural hand-drawn irregularity",
+      "tags": ["organic", "rough", "textured"],
+      "incompatibleWith": ["ue5_3d"]
+    },
+    {
+      "id": "lineless_painting",
+      "category": "linework",
+      "label": { "en": "Lineless Painting", "vi": "Không viền (mảng màu)" },
+      "prompt": "lineless painting approach, no outer outlines, forms defined purely by value and color shapes",
+      "tags": ["lineless", "painterly", "shapes"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"]
+    }
+  ],
+  "shading": [
+    {
+      "id": "soft_gradient",
+      "category": "shading",
+      "label": { "en": "Soft Gradient", "vi": "Chuyển sắc mượt" },
+      "prompt": "smooth tonal gradient shading with gentle value transitions",
+      "tags": ["soft", "smooth", "gradient"],
+      "incompatibleWith": [],
+      "stripStylePhrases": []
+    },
+    {
+      "id": "hard_cel_shading",
+      "category": "shading",
+      "label": { "en": "Hard Cel Shading", "vi": "Đánh bóng Cel sắc nét" },
+      "prompt": "crisp two-tone hard cel shading with clearly separated shadow shapes",
+      "tags": ["cel", "anime", "hard-edge"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": ["polished skin shading"]
+    },
+    {
+      "id": "semi_realistic_shading",
+      "category": "shading",
+      "label": { "en": "Semi-Realistic Shading", "vi": "Đánh bóng bán tả thực" },
+      "prompt": "anatomically sculpted semi-realistic shading following facial planes and fabric folds",
+      "tags": ["anatomical", "sculpted", "semi-real"],
+      "incompatibleWith": [],
+      "stripStylePhrases": []
+    },
+    {
+      "id": "cross_hatching",
+      "category": "shading",
+      "label": { "en": "Cross-Hatching", "vi": "Đan nét chéo (Cross-Hatching)" },
+      "prompt": "layered directional cross-hatching strokes building form and shadow density",
+      "tags": ["hatching", "traditional", "ink", "pencil"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": ["polished skin shading", "glossy 3D rendering"]
+    },
+    {
+      "id": "graphite_blending",
+      "category": "shading",
+      "label": { "en": "Graphite Blending", "vi": "Tán chì mịn" },
+      "prompt": "smudged and blended graphite tonal shading with soft paper-grain transitions",
+      "tags": ["graphite", "blended", "traditional"],
+      "incompatibleWith": ["photorealistic", "ue5_3d"],
+      "stripStylePhrases": ["polished skin shading", "glossy 3D rendering"]
+    },
+    {
+      "id": "painterly_brush_shading",
+      "category": "shading",
+      "label": { "en": "Painterly Brush Shading", "vi": "Đánh bóng bằng vệt cọ" },
+      "prompt": "expressive directional brush-stroke shading sculpting light and shadow masses",
+      "tags": ["painterly", "brushwork", "sculpted"],
+      "incompatibleWith": [],
+      "stripStylePhrases": []
+    },
+    {
+      "id": "high_contrast_tonal",
+      "category": "shading",
+      "label": { "en": "High-Contrast Tonal", "vi": "Tương phản sáng tối mạnh" },
+      "prompt": "high-contrast dramatic tonal shading with deep shadows and focused bright highlights",
+      "tags": ["dramatic", "contrast", "tonal"],
+      "incompatibleWith": [],
+      "stripStylePhrases": []
+    }
+  ],
+  "color_grading": [
+    {
+      "id": "neutral_natural",
+      "category": "color_grading",
+      "label": { "en": "Neutral Natural", "vi": "Trung tính tự nhiên" },
+      "prompt": "neutral natural color balance preserving true local colors",
+      "tags": ["neutral", "natural"],
+      "swatches": ["#8b949e", "#c9d1d9", "#484f58"]
+    },
+    {
+      "id": "cinematic_teal_orange",
+      "category": "color_grading",
+      "label": { "en": "Cinematic Teal & Orange", "vi": "Điện ảnh Teal & Cam" },
+      "prompt": "cinematic teal shadows paired with warm orange-gold skin and highlight tones",
+      "tags": ["chromatic", "cinematic", "teal-orange"],
+      "swatches": ["#0f766e", "#f97316", "#164e63"]
+    },
+    {
+      "id": "autumn_amber",
+      "category": "color_grading",
+      "label": { "en": "Autumn Amber", "vi": "Hổ phách mùa thu" },
+      "prompt": "amber highlights and warm autumnal palette with rich russet midtones",
+      "tags": ["chromatic", "warm", "amber"],
+      "swatches": ["#d97706", "#9a3412", "#fef3c7"]
+    },
+    {
+      "id": "cold_winter",
+      "category": "color_grading",
+      "label": { "en": "Cold Winter", "vi": "Mùa đông lạnh giá" },
+      "prompt": "crisp silver and ice-blue highlights with deep cool cobalt shadow tones",
+      "tags": ["chromatic", "cool", "winter"],
+      "swatches": ["#93c5fd", "#e2e8f0", "#1e3a8a"]
+    },
+    {
+      "id": "vintage_film",
+      "category": "color_grading",
+      "label": { "en": "Vintage Film", "vi": "Phim cổ điển" },
+      "prompt": "slightly desaturated vintage analog film palette with lifted soft shadows",
+      "tags": ["chromatic", "vintage", "film"],
+      "swatches": ["#a8a29e", "#d6b88d", "#44403c"]
+    },
+    {
+      "id": "pastel_dream",
+      "category": "color_grading",
+      "label": { "en": "Pastel Dream", "vi": "Pastel dịu nhẹ" },
+      "prompt": "airy pastel color harmony with gentle contrast and luminous soft highlights",
+      "tags": ["chromatic", "pastel", "soft"],
+      "swatches": ["#fbcfe8", "#bae6fd", "#ddd6fe"]
+    },
+    {
+      "id": "monochrome_graphite",
+      "category": "color_grading",
+      "label": { "en": "Monochrome Graphite", "vi": "Đơn sắc chì xám" },
+      "prompt": "monochrome charcoal and graphite gray scale on warm ivory paper tone",
+      "tags": ["monochrome", "grayscale", "graphite"],
+      "swatches": ["#1f2937", "#6b7280", "#f5f5dc"]
+    }
+  ],
+  "lighting": [
+    {
+      "id": "auto",
+      "category": "lighting",
+      "label": { "en": "Auto (Scene Default)", "vi": "Tự động theo cảnh" },
+      "prompt": "",
+      "tags": ["auto"]
+    },
+    {
+      "id": "volumetric_rim",
+      "category": "lighting",
+      "label": { "en": "Volumetric Rim", "vi": "Ánh sáng viền khối" },
+      "prompt": "volumetric rim lighting outlining hair and shoulders against atmospheric depth",
+      "tags": ["rim", "volumetric"]
+    },
+    {
+      "id": "chiaroscuro",
+      "category": "lighting",
+      "label": { "en": "Chiaroscuro", "vi": "Tương phản Chiaroscuro" },
+      "prompt": "dramatic chiaroscuro directional key light emerging from deep shadow",
+      "tags": ["chiaroscuro", "dramatic"]
+    },
+    {
+      "id": "golden_hour",
+      "category": "lighting",
+      "label": { "en": "Golden Hour", "vi": "Giờ vàng hoàng hôn" },
+      "prompt": "warm low-angle golden hour sunlight casting long soft glow",
+      "tags": ["warm", "golden-hour"]
+    },
+    {
+      "id": "low_angle",
+      "category": "lighting",
+      "label": { "en": "Low Angle Key", "vi": "Chiếu sáng góc thấp" },
+      "prompt": "dramatic low-angle key light emphasizing heroic silhouette",
+      "tags": ["low-angle", "dramatic"]
+    },
+    {
+      "id": "shallow_bokeh",
+      "category": "lighting",
+      "label": { "en": "Shallow Bokeh Glow", "vi": "Ánh sáng xóa phông Bokeh" },
+      "prompt": "soft ambient backlighting with shallow depth-of-field bokeh highlights",
+      "tags": ["bokeh", "soft"]
+    }
+  ]
+}
