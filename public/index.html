@@ -17,7 +17,7 @@
         <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55"/>
       </svg>
       <span class="app-title">Leonardo Studio</span>
-      <span class="fluent-badge">v0.9.0</span>
+      <span class="fluent-badge">v1.0.0</span>
 
       <!-- Top Mode Switcher -->
       <div class="win-seg top-mode-pivot" role="tablist" aria-label="Studio Mode">
@@ -372,12 +372,28 @@
                     </select>
                   </div>
                   <div class="field" style="flex:1">
-                    <label for="select-saved-preset">Preset</label>
-                    <div class="row-gap">
-                      <select id="select-saved-preset" class="win-select"></select>
-                      <button type="button" class="win-btn" id="btn-save-preset" data-i18n="savePresetBtn">+ Save</button>
-                    </div>
+                    <label for="target-model-family" data-i18n="targetFamilyLabel">Target Model Family</label>
+                    <select id="target-model-family" class="win-select">
+                      <option value="commercial_nl">Commercial Natural Language (Chat/GPT/Gemini)</option>
+                      <option value="sdxl_photoreal">SDXL Photoreal (Juggernaut XL v9)</option>
+                      <option value="illustrious_anime">Illustrious XL v0.1 (Anime)</option>
+                      <option value="pony_v6">Pony Diffusion V6 XL</option>
+                      <option value="flux_schnell">FLUX.1-schnell</option>
+                    </select>
                   </div>
+                  <div class="field" style="flex:0.8">
+                    <label for="render-quality-tier" data-i18n="qualityTierLabel">Render Quality</label>
+                    <select id="render-quality-tier" class="win-select">
+                      <option value="basic">Basic</option>
+                      <option value="balanced" selected>Balanced</option>
+                      <option value="high">High Quality</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="preset-bar">
+                  <select id="select-saved-preset" class="win-select"></select>
+                  <button type="button" class="win-btn" id="btn-save-preset" data-i18n="savePresetBtn">+ Save</button>
                 </div>
 
                 <div class="phase-footer">
@@ -636,16 +652,37 @@
                         <option value="768x1024">768×1024 (Fast)</option>
                       </select>
                     </div>
-                    <div class="field">
-                      <label for="gen-steps">Steps</label>
-                      <input type="number" id="gen-steps" class="win-input" value="24" min="1" max="50" />
-                    </div>
-                    <div class="field">
-                      <label for="gen-cfg">CFG</label>
-                      <input type="number" id="gen-cfg" class="win-input" value="5.5" min="1" max="15" step="0.5" />
-                    </div>
                   </div>
-                  <input type="text" id="gen-neg" class="win-input" placeholder="Negative prompt (optional)" value="lowres, blurry, bad anatomy, extra fingers, watermark, text" />
+                  <div class="chip-row" id="reference-fidelity-row">
+                    <label class="win-check-chip"><input type="checkbox" id="chk-ref-controlnet" /> <span data-i18n="refControlNet">Pose ControlNet</span></label>
+                    <label class="win-check-chip"><input type="checkbox" id="chk-ref-ipadapter" /> <span data-i18n="refIpAdapter">Identity IP-Adapter</span></label>
+                    <label class="win-check-chip"><input type="checkbox" id="chk-upscale" /> <span data-i18n="refUpscale">HiRes Upscale 1.5x</span></label>
+                  </div>
+                  <div class="card-sub" id="comfy-capabilities-status">Capabilities: connect ComfyUI to inspect ControlNet / IP-Adapter nodes.</div>
+                  <details class="adv-sampler-details">
+                    <summary data-i18n="advSamplerLabel">Advanced Sampler Settings</summary>
+                    <div class="art-grid" style="margin-top:6px">
+                      <div class="field"><label for="gen-steps">Steps</label><input type="number" id="gen-steps" class="win-input" value="35" min="1" max="60" /></div>
+                      <div class="field"><label for="gen-cfg">CFG</label><input type="number" id="gen-cfg" class="win-input" value="5.0" min="1" max="15" step="0.5" /></div>
+                      <div class="field"><label for="gen-sampler">Sampler</label>
+                        <select id="gen-sampler" class="win-select">
+                          <option value="dpmpp_2m">dpmpp_2m</option>
+                          <option value="euler_ancestral">euler_ancestral</option>
+                          <option value="euler">euler</option>
+                        </select>
+                      </div>
+                      <div class="field"><label for="gen-scheduler">Scheduler</label>
+                        <select id="gen-scheduler" class="win-select">
+                          <option value="karras">karras</option>
+                          <option value="normal">normal</option>
+                          <option value="simple">simple</option>
+                        </select>
+                      </div>
+                      <div class="field"><label for="gen-clip-skip">CLIP Skip</label><input type="number" id="gen-clip-skip" class="win-input" value="1" min="1" max="4" /></div>
+                      <div class="field"><label for="gen-seed">Seed (-1 random)</label><input type="number" id="gen-seed" class="win-input" value="-1" /></div>
+                    </div>
+                  </details>
+                  <input type="text" id="gen-neg" class="win-input" placeholder="Negative prompt (auto-tuned per model family)" />
                   <p class="card-sub" data-i18n="colabHint">Colab notebook included: colab/Leonardo_Studio_ComfyUI_Colab.ipynb</p>
                 </div>
 
@@ -685,8 +722,10 @@
                   <div class="row-between" id="gen-result-actions" hidden>
                     <a id="btn-gen-download" class="win-mini-btn" download>Download</a>
                     <a id="btn-gen-open" class="win-mini-btn" target="_blank" rel="noopener noreferrer">Open Full ↗</a>
+                    <button type="button" class="win-mini-btn" id="btn-export-workflow">Export Workflow JSON</button>
                     <button type="button" class="win-mini-btn" id="btn-gen-save-hist" data-i18n="saveHistoryBtn">Save</button>
                   </div>
+                  <pre class="history-prompt" id="gen-diagnostics-box" hidden></pre>
                 </div>
               </div>
 
@@ -785,6 +824,7 @@
   <div class="win-toast" id="win-toast" hidden></div>
 
   <script src="/js/artistic-intent-refiner.js"></script>
+  <script src="/js/model-prompt-compiler.js"></script>
   <script src="/js/director.js"></script>
   <script src="/js/app.js"></script>
 </body>

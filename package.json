@@ -1,6 +1,6 @@
 {
   "name": "leonardo-studio",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "Leonardo Studio — Local-first Art Direction Studio with 4 independent visual systems, Prompt Compiler, and embedded AI workbench.",
   "main": "electron/main.js",
   "scripts": {

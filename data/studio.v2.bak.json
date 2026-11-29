@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "characters": [],
+  "poses": [],
+  "outfits": [],
+  "stylePresets": [],
+  "settings": {
+    "artDirection": {
+      "mode": "advanced",
+      "style": "anime_cg",
+      "medium": "digital_hand_painted",
+      "linework": "clean_fine_lines",
+      "shading": "subsurface_skin",
+      "colorGrade": "neutral_natural",
+      "gradeStrength": 50,
+      "lighting": "studio_softbox",
+      "camera": "auto",
+      "noBg": true,
+      "nsfw": true
+    }
+  },
+  "history": []
+}

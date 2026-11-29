@@ -325,6 +325,7 @@
   var activeDockTab = "generate";
   var activeGenProvider = "comfyui";
   var lastGeneratedUrl = "";
+  var lastDiagnostics = null;
   var saveTimer = null;
   var lang = localStorage.getItem("leonardo_lang") || "en";
   var theme = localStorage.getItem("leonardo_theme") || "dark";
@@ -916,6 +917,47 @@
     });
   }
 
+  function applyModelAwareCompilation(basePrompt, mq, intent, notes) {
+    var fam = ($("target-model-family") && $("target-model-family").value) || "commercial_nl";
+    var tier = ($("render-quality-tier") && $("render-quality-tier").value) || "balanced";
+    if (!window.LeonardoModelCompiler) return basePrompt;
+
+    var res = window.LeonardoModelCompiler.compileForModelFamily({
+      family: fam,
+      qualityTier: tier,
+      mannequin: mq,
+      intent: intent,
+      registry: registry,
+      commercialPrompt: basePrompt,
+    });
+    if ($("gen-neg") && res.negativePrompt !== undefined) {
+      $("gen-neg").value = res.negativePrompt;
+    }
+    if (res.warnings && res.warnings.length && Array.isArray(notes)) {
+      res.warnings.forEach(function (w) { notes.push({ level: "info", en: w, vi: w }); });
+    }
+    return res.positivePrompt || basePrompt;
+  }
+
+  function applyQualityProfileToSampler() {
+    if (!window.LeonardoModelCompiler) return;
+    var fam = ($("target-model-family") && $("target-model-family").value) || "sdxl_photoreal";
+    var tier = ($("render-quality-tier") && $("render-quality-tier").value) || "balanced";
+    var p = window.LeonardoModelCompiler.getQualityProfile(fam, tier);
+    if ($("gen-steps")) $("gen-steps").value = p.steps;
+    if ($("gen-cfg")) $("gen-cfg").value = p.cfg;
+    if ($("gen-sampler") && p.sampler) $("gen-sampler").value = p.sampler;
+    if ($("gen-scheduler") && p.scheduler) $("gen-scheduler").value = p.scheduler;
+    if ($("gen-clip-skip")) $("gen-clip-skip").value = p.clipSkip || 1;
+    if ($("chk-upscale")) $("chk-upscale").checked = Boolean(p.upscale);
+    if ($("gen-size")) {
+      var targetSize = p.width + "x" + p.height;
+      if (Array.from($("gen-size").options).some(function (o) { return o.value === targetSize; })) {
+        $("gen-size").value = targetSize;
+      }
+    }
+  }
+
   function applyAndRenderFinalPrompt(basePrompt, refs, notes, artisticCtx) {
     var provider = activeDockTab === "chat" ? activeAgent : "custom";
     var artistic = window.Director.applyArtisticRefinement(basePrompt, {
@@ -928,11 +970,17 @@
       isRealPerson: false,
     });
 
+    var noteList = (notes || []).slice();
+    var refinedOrBase = artistic.blocked ? "" : (artistic.prompt || basePrompt);
+    var finalPrompt = artistic.blocked
+      ? ""
+      : applyModelAwareCompilation(refinedOrBase, artisticCtx.mannequin || { character: artisticCtx.character, art: state.settings.artDirection }, artisticCtx.actionText || "", noteList);
+
     lastCompiled = {
       blocked: Boolean(artistic.blocked),
-      prompt: artistic.blocked ? "" : (artistic.prompt || basePrompt),
+      prompt: finalPrompt,
       references: refs || [],
-      notes: notes || [],
+      notes: noteList,
     };
     if ($("prompt-preview")) $("prompt-preview").value = lastCompiled.prompt;
 
@@ -969,6 +1017,8 @@
     badgesEl.innerHTML = "";
     [
       { label: refI18n.dimAttire || "Attire", val: refI18n["attire_" + cls.attire] || cls.attire, cls: "" },
+      { label: refI18n.dimNudity || "Nudity", val: refI18n["nudity_" + (cls.nudity || "none")] || cls.nudity || "none", cls: "" },
+      { label: refI18n.dimPurpose || "Purpose", val: refI18n["purpose_" + (cls.artisticPurpose || "portrait")] || cls.artisticPurpose || "portrait", cls: "" },
       { label: refI18n.dimIntent || "Intent", val: refI18n["intent_" + cls.artisticIntent] || cls.artisticIntent, cls: "" },
       { label: refI18n.dimSexual || "Sexual", val: refI18n["sexual_" + cls.sexualContent] || cls.sexualContent, cls: cls.sexualContent === "explicit" ? "warn" : "" },
       { label: refI18n.dimAdult || "Age", val: refI18n["adult_" + cls.adultStatus] || cls.adultStatus, cls: cls.adultStatus === "minor_risk" ? "danger" : (cls.adultStatus === "unknown" ? "warn" : "") },
@@ -1004,6 +1054,7 @@
     var engine = $("select-engine") ? $("select-engine").value : "local";
     var compiled = window.Director.compile(mq, intent, registry, { engine: engine === "chat" ? "chat" : "local" });
     applyAndRenderFinalPrompt(compiled.prompt, compiled.references, compiled.notes, {
+      mannequin: mq,
       character: mq.character || {},
       outfitText: (mq.outfit && (mq.outfit.description || mq.outfit.name)) || (mq.character && mq.character.signatureOutfit) || "",
       actionText: intent,
@@ -1384,7 +1435,7 @@
     var baseUrl = ($("gen-comfy-url") && $("gen-comfy-url").value.trim()) || "";
     if (!baseUrl) { showToast("Paste Colab ComfyUI URL first."); return; }
     saveGenConfig();
-    fetch("/api/comfyui/models?baseUrl=" + encodeURIComponent(baseUrl))
+    fetch("/api/comfyui/capabilities?baseUrl=" + encodeURIComponent(baseUrl))
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (!data.ok) throw new Error(data.error);
@@ -1397,6 +1448,21 @@
             opt.textContent = m;
             sel.appendChild(opt);
           });
+          if (data.models && data.models[0] && window.LeonardoModelCompiler && $("target-model-family")) {
+            $("target-model-family").value = window.LeonardoModelCompiler.detectModelFamily(data.models[0]);
+            applyQualityProfileToSampler();
+            runCreateDirector();
+          }
+        }
+        var caps = data.capabilities || {};
+        if ($("chk-ref-controlnet")) $("chk-ref-controlnet").disabled = !caps.controlNet;
+        if ($("chk-ref-ipadapter")) $("chk-ref-ipadapter").disabled = !caps.ipAdapter;
+        if ($("comfy-capabilities-status")) {
+          $("comfy-capabilities-status").textContent =
+            "Nodes: CLIPSkip=" + (caps.clipSkip ? "Yes" : "No") +
+            " · ControlNet=" + (caps.controlNet ? "Yes" : "No") +
+            " · IPAdapter=" + (caps.ipAdapter ? "Yes" : "No") +
+            " · LatentUpscale=" + (caps.latentUpscale ? "Yes" : "No");
         }
         showToast("Connected ComfyUI (" + (data.models || []).length + " models)");
       })
@@ -1408,16 +1474,31 @@
     var promptText = ($("prompt-preview") && $("prompt-preview").value.trim()) || "";
     if (!promptText) return;
     var parts = (($("gen-size") && $("gen-size").value) || "832x1216").split("x");
+    var refs = lastCompiled.references || [];
+    var poseRef = refs.find(function (r) { return r.role === "POSE_TARGET" || r.slot === "pose"; });
+    var idRef = refs.find(function (r) { return r.role === "FACE_LOCK" || r.role === "BASE_CHARACTER" || r.role === "FACE_BASE" || r.slot === "character"; });
+
     var body = {
       provider: activeGenProvider,
+      family: ($("target-model-family") && $("target-model-family").value) || "sdxl_photoreal",
+      qualityTier: ($("render-quality-tier") && $("render-quality-tier").value) || "balanced",
       prompt: promptText,
       negativePrompt: $("gen-neg") ? $("gen-neg").value : "",
       baseUrl: $("gen-comfy-url") ? $("gen-comfy-url").value.trim() : "",
       checkpoint: $("gen-comfy-ckpt") ? $("gen-comfy-ckpt").value : "",
       width: Number(parts[0]) || 832,
       height: Number(parts[1]) || 1216,
-      steps: activeGenProvider === "hf_space" ? Number(($("gen-hf-steps") && $("gen-hf-steps").value) || 4) : Number(($("gen-steps") && $("gen-steps").value) || 24),
-      cfg: Number(($("gen-cfg") && $("gen-cfg").value) || 5.5),
+      steps: activeGenProvider === "hf_space" ? Number(($("gen-hf-steps") && $("gen-hf-steps").value) || 4) : Number(($("gen-steps") && $("gen-steps").value) || 35),
+      cfg: Number(($("gen-cfg") && $("gen-cfg").value) || 5.0),
+      sampler: $("gen-sampler") ? $("gen-sampler").value : "dpmpp_2m",
+      scheduler: $("gen-scheduler") ? $("gen-scheduler").value : "karras",
+      clipSkip: Number(($("gen-clip-skip") && $("gen-clip-skip").value) || 1),
+      seed: Number(($("gen-seed") && $("gen-seed").value) || -1),
+      upscale: Boolean($("chk-upscale") && $("chk-upscale").checked),
+      useControlNet: Boolean($("chk-ref-controlnet") && $("chk-ref-controlnet").checked),
+      poseRefUrl: poseRef ? poseRef.url : "",
+      useIpAdapter: Boolean($("chk-ref-ipadapter") && $("chk-ref-ipadapter").checked),
+      identityRefUrl: idRef ? idRef.url : "",
       space: ($("gen-hf-space") && $("gen-hf-space").value.trim()) || "black-forest-labs/FLUX.1-schnell",
       accountId: $("gen-cf-account") ? $("gen-cf-account").value.trim() : "",
       apiToken: $("gen-cf-token") ? $("gen-cf-token").value.trim() : "",
@@ -1428,17 +1509,27 @@
     if (ph) { ph.hidden = false; ph.textContent = lang === "vi" ? "Đang vẽ ảnh..." : "Generating image..."; }
     if ($("gen-result-img")) $("gen-result-img").hidden = true;
     if ($("gen-result-actions")) $("gen-result-actions").hidden = true;
+    if ($("gen-diagnostics-box")) $("gen-diagnostics-box").hidden = true;
 
     fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (!data.ok || !data.url) throw new Error(data.error || "Failed");
         lastGeneratedUrl = data.url;
+        lastDiagnostics = data.diagnostics || null;
         if (ph) ph.hidden = true;
         if ($("gen-result-img")) { $("gen-result-img").src = data.url; $("gen-result-img").hidden = false; }
         if ($("btn-gen-download")) $("btn-gen-download").href = data.url;
         if ($("btn-gen-open")) $("btn-gen-open").href = data.url;
         if ($("gen-result-actions")) $("gen-result-actions").hidden = false;
+        if (lastDiagnostics && $("gen-diagnostics-box")) {
+          $("gen-diagnostics-box").hidden = false;
+          $("gen-diagnostics-box").textContent =
+            "Model: " + lastDiagnostics.checkpoint + " (" + lastDiagnostics.family + " · " + lastDiagnostics.qualityTier + ")\n" +
+            "Sampler: " + lastDiagnostics.sampler + " / " + lastDiagnostics.scheduler + " · Steps: " + lastDiagnostics.steps + " · CFG: " + lastDiagnostics.cfg + " · CLIP Skip: -" + lastDiagnostics.clipSkip + "\n" +
+            "Seed: " + lastDiagnostics.seed + " · Size: " + lastDiagnostics.width + "x" + lastDiagnostics.height + " · Time: " + lastDiagnostics.elapsedMs + " ms" +
+            (lastDiagnostics.refNotes && lastDiagnostics.refNotes.length ? "\nNotes: " + lastDiagnostics.refNotes.join("; ") : "");
+        }
         showToast("Generated & saved ✓");
       })
       .catch(function (err) {
@@ -1575,6 +1666,28 @@
       if (studioMode === "modify") runModifyDirector(); else runCreateDirector();
       schedulePersist();
     });
+    if ($("target-model-family")) {
+      $("target-model-family").addEventListener("change", function () {
+        applyQualityProfileToSampler();
+        if (studioMode === "modify") runModifyDirector(); else runCreateDirector();
+      });
+    }
+    if ($("render-quality-tier")) {
+      $("render-quality-tier").addEventListener("change", function () {
+        applyQualityProfileToSampler();
+        if (studioMode === "modify") runModifyDirector(); else runCreateDirector();
+      });
+    }
+    if ($("btn-export-workflow")) {
+      $("btn-export-workflow").addEventListener("click", function () {
+        if (!lastDiagnostics) { showToast("Generate with ComfyUI first to export workflow."); return; }
+        var blob = new Blob([JSON.stringify(lastDiagnostics, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "leonardo_workflow_" + (lastDiagnostics.seed || "meta") + ".json";
+        a.click();
+      });
+    }
     $("range-grade-strength").addEventListener("input", function (e) {
       var val = Number(e.target.value); state.settings.artDirection.gradeStrength = val; $("grade-strength-val").textContent = val + "%";
       if (studioMode === "modify") runModifyDirector(); else runCreateDirector();
