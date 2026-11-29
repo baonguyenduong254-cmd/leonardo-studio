@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <!-- Windows 11 Fluent Title Bar (Unfiltered / NSFW Always On) -->
+  <!-- Windows 11 Fluent Title Bar with Top Mode Switcher -->
   <header class="win-titlebar">
     <div class="win-titlebar-left">
       <svg class="app-glyph" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
@@ -17,7 +17,14 @@
         <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55"/>
       </svg>
       <span class="app-title">Leonardo Studio</span>
-      <span class="fluent-badge">v0.8.0</span>
+      <span class="fluent-badge">v0.9.0</span>
+
+      <!-- Top Mode Switcher -->
+      <div class="win-seg top-mode-pivot" role="tablist" aria-label="Studio Mode">
+        <button type="button" class="win-seg-btn active" data-studio-mode="create" data-i18n="modeCreate">Create Mode</button>
+        <button type="button" class="win-seg-btn" data-studio-mode="modify" data-i18n="modeModify">Modify Studio</button>
+        <button type="button" class="win-seg-btn" data-studio-mode="vault" data-i18n="modeVault">Character Vault</button>
+      </div>
     </div>
 
     <div class="win-titlebar-controls">
@@ -53,263 +60,527 @@
       </div>
     </nav>
 
-    <!-- Main Content Area -->
     <main class="win-content">
-      <!-- STUDIO VIEW: Left 3-Phase Stepper + Right Docked Mannequin & AI Chat -->
+      <!-- STUDIO VIEW -->
       <section class="view-page active" id="view-studio">
         <div class="studio-workspace">
-          <!-- LEFT: 3-PHASE PIPELINE -->
+          <!-- LEFT COLUMN: CREATE (4 PHASES) / MODIFY (3 STEPS) / VAULT -->
           <div class="fluent-card pipeline-pane">
-            <!-- Phase Stepper Header -->
-            <div class="phase-stepper" role="tablist">
-              <button type="button" class="phase-step active" data-phase="1">
-                <span class="step-num">1</span>
-                <span data-i18n="phase1Tab">Character Identity</span>
-              </button>
-              <button type="button" class="phase-step" data-phase="2">
-                <span class="step-num">2</span>
-                <span data-i18n="phase2Tab">Pose, Outfit &amp; Action</span>
-              </button>
-              <button type="button" class="phase-step" data-phase="3">
-                <span class="step-num">3</span>
-                <span data-i18n="phase3Tab">Art Direction &amp; Direct</span>
-              </button>
-            </div>
 
-            <!-- PHASE 1: CHARACTER IDENTITY & SILHOUETTE -->
-            <div class="phase-panel active" id="phase-1">
-              <div class="card-head wrap-head">
-                <div>
-                  <h2 data-i18n="p1Title">Phase 1 · Create Character Identity</h2>
-                  <p class="card-sub" data-i18n="p1Sub">Define name, hair, eyes, body silhouette &amp; pick or upload a portrait reference.</p>
-                </div>
-                <div class="row-gap">
-                  <button type="button" class="win-btn" id="btn-char-new" data-i18n="newCharBtn">+ New</button>
-                  <button type="button" class="win-btn primary" id="btn-char-save" data-i18n="saveCharBtn">Save Character</button>
-                  <label class="win-btn" for="upload-portrait-input" data-i18n="uploadImgBtn">Upload Face</label>
-                  <input type="file" id="upload-portrait-input" accept="image/*" hidden />
-                </div>
+            <!-- ==================== CREATE MODE (4 PHASES) ==================== -->
+            <div class="mode-container active" id="mode-create">
+              <div class="phase-stepper phase-stepper-4" role="tablist">
+                <button type="button" class="phase-step active" data-phase="1"><span class="step-num">1</span><span data-i18n="phase1Tab">Identity</span></button>
+                <button type="button" class="phase-step" data-phase="2"><span class="step-num">2</span><span data-i18n="phase2AnchorsTab">Portrait &amp; Hero</span></button>
+                <button type="button" class="phase-step" data-phase="3"><span class="step-num">3</span><span data-i18n="phase3SceneTab">Pose &amp; Outfit</span></button>
+                <button type="button" class="phase-step" data-phase="4"><span class="step-num">4</span><span data-i18n="phase4ArtTab">Art &amp; Direct</span></button>
               </div>
 
-              <!-- Saved Character Chips -->
-              <div class="saved-chips" id="saved-char-chips"></div>
-
-              <div class="identity-grid">
-                <div class="field">
-                  <label for="id-name" data-i18n="idNameLabel">Name</label>
-                  <input type="text" id="id-name" class="win-input" placeholder="Character name" />
-                </div>
-                <div class="field">
-                  <label for="id-age" data-i18n="idAgeLabel">Age / Adult Presentation</label>
-                  <input type="text" id="id-age" class="win-input" placeholder="e.g., 24-year-old adult woman" />
-                </div>
-                <div class="field">
-                  <label for="id-hair" data-i18n="idHairLabel">Hair</label>
-                  <input type="text" id="id-hair" class="win-input" placeholder="e.g., long dark wavy hair" />
-                </div>
-                <div class="field">
-                  <label for="id-eyes" data-i18n="idEyesLabel">Eyes &amp; Face</label>
-                  <input type="text" id="id-eyes" class="win-input" placeholder="e.g., amber eyes, warm expression" />
-                </div>
-              </div>
-
-              <div class="field">
-                <div class="label-row">
-                  <label for="id-silhouette" data-i18n="idSilhouetteLabel">Body Silhouette</label>
-                  <span class="card-sub" data-i18n="silhouetteHint">Quick presets or type custom</span>
-                </div>
-                <div class="chip-row" id="silhouette-presets">
-                  <button type="button" class="filter-pill" data-sil="slender lithe silhouette, narrow waist">Slender</button>
-                  <button type="button" class="filter-pill" data-sil="toned athletic silhouette, defined shoulders and waist">Athletic</button>
-                  <button type="button" class="filter-pill" data-sil="curvy hourglass silhouette, full bust and wide hips">Curvy / Hourglass</button>
-                  <button type="button" class="filter-pill" data-sil="tall regal slender silhouette, long legs">Tall Regal</button>
-                  <button type="button" class="filter-pill" data-sil="petite adult silhouette, balanced proportions">Petite Adult</button>
-                  <button type="button" class="filter-pill" data-sil="broad-shouldered muscular silhouette">Muscular</button>
-                </div>
-                <input type="text" id="id-silhouette" class="win-input" placeholder="e.g., slender hourglass silhouette, long legs" />
-              </div>
-
-              <div class="field">
-                <label for="id-vibe" data-i18n="idVibeLabel">Aesthetic / Extra Fixed Traits</label>
-                <input type="text" id="id-vibe" class="win-input" placeholder="e.g., urban editorial, fantasy traveler, modern casual" />
-              </div>
-
-              <!-- Embedded Portrait Supermarket -->
-              <div class="embedded-market">
+              <!-- PHASE 1: CHARACTER IDENTITY & SILHOUETTE -->
+              <div class="phase-panel active" id="phase-1">
                 <div class="card-head wrap-head">
-                  <strong data-i18n="portraitMarketTitle">Portrait Supermarket (1,499 CC0 Faces)</strong>
+                  <div>
+                    <h2 data-i18n="p1Title">Phase 1 · Create Character Identity</h2>
+                    <p class="card-sub" data-i18n="p1Sub">Define name, adult age, hair, eyes, silhouette &amp; pick or upload a face reference.</p>
+                  </div>
                   <div class="row-gap">
-                    <input type="text" id="p1-search" class="win-input compact-search" placeholder="Search hair / style..." />
-                    <button type="button" class="win-mini-btn" id="btn-clear-face" data-i18n="clearBtn">Clear Face</button>
+                    <button type="button" class="win-btn" id="btn-char-new" data-i18n="newCharBtn">+ New</button>
+                    <button type="button" class="win-btn primary" id="btn-char-save" data-i18n="saveCharBtn">Save to Vault</button>
+                    <label class="win-btn" for="upload-portrait-input" data-i18n="uploadImgBtn">Upload Face</label>
+                    <input type="file" id="upload-portrait-input" accept="image/*" hidden />
                   </div>
                 </div>
-                <div class="filter-row" id="p1-filters"></div>
-                <div class="card-sub" id="p1-status"></div>
-                <div class="market-grid" id="p1-grid"></div>
-                <div class="row-center" id="p1-more-wrap" hidden>
-                  <button type="button" class="win-btn" id="btn-p1-more" data-i18n="loadMoreBtn">Load More</button>
-                </div>
-              </div>
 
-              <div class="phase-footer">
-                <span></span>
-                <button type="button" class="win-btn primary" data-goto-phase="2" data-i18n="nextP2Btn">Next: Pose, Outfit &amp; Action →</button>
-              </div>
-            </div>
+                <div class="saved-chips" id="saved-char-chips"></div>
 
-            <!-- PHASE 2: POSE, OUTFIT & ACTION -->
-            <div class="phase-panel" id="phase-2">
-              <div class="card-head wrap-head">
-                <div>
-                  <h2 data-i18n="p2Title">Phase 2 · Pose, Outfit &amp; Action</h2>
-                  <p class="card-sub" data-i18n="p2Sub">Enter any action/desire (EN or VI, incl. NSFW) and dress the mannequin from Poses &amp; Outfits.</p>
-                </div>
-                <label class="win-check-chip">
-                  <input type="checkbox" id="toggle-nobg" />
-                  <span data-i18n="noBg">No BG</span>
-                </label>
-              </div>
-
-              <div class="p2-inputs">
-                <div class="field">
-                  <label for="input-intent" data-i18n="actionLabel">Action / Desire (EN or Tiếng Việt)</label>
-                  <textarea id="input-intent" class="win-textarea" rows="2" placeholder="e.g., leaning against a snowy wall taking off her cloak, or: đang quỳ nhìn qua vai gợi cảm..."></textarea>
-                </div>
                 <div class="identity-grid">
                   <div class="field">
-                    <label for="input-props" data-i18n="propsLabel">Props</label>
-                    <input type="text" id="input-props" class="win-input" placeholder="e.g., frost katana, lantern" />
+                    <label for="id-name" data-i18n="idNameLabel">Name</label>
+                    <input type="text" id="id-name" class="win-input" placeholder="Character name" />
                   </div>
                   <div class="field">
-                    <label for="input-scene" data-i18n="sceneLabel">Scene / Environment</label>
-                    <input type="text" id="input-scene" class="win-input" placeholder="e.g., moonlit bedroom, neon alley, snow ruins" />
+                    <label for="id-age" data-i18n="idAgeLabel">Age / Adult Presentation</label>
+                    <input type="text" id="id-age" class="win-input" placeholder="e.g., 24-year-old adult woman" />
                   </div>
+                  <div class="field">
+                    <label for="id-hair" data-i18n="idHairLabel">Hair</label>
+                    <input type="text" id="id-hair" class="win-input" placeholder="e.g., long dark wavy hair" />
+                  </div>
+                  <div class="field">
+                    <label for="id-eyes" data-i18n="idEyesLabel">Eyes &amp; Face</label>
+                    <input type="text" id="id-eyes" class="win-input" placeholder="e.g., amber eyes, warm expression" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="label-row">
+                    <label for="id-silhouette" data-i18n="idSilhouetteLabel">Body Silhouette</label>
+                    <span class="card-sub" data-i18n="silhouetteHint">Quick presets or type custom</span>
+                  </div>
+                  <div class="chip-row" id="silhouette-presets">
+                    <button type="button" class="filter-pill" data-sil="slender lithe silhouette, narrow waist">Slender</button>
+                    <button type="button" class="filter-pill" data-sil="toned athletic silhouette, defined shoulders and waist">Athletic</button>
+                    <button type="button" class="filter-pill" data-sil="curvy hourglass silhouette, full bust and wide hips">Curvy / Hourglass</button>
+                    <button type="button" class="filter-pill" data-sil="tall regal slender silhouette, long legs">Tall Regal</button>
+                    <button type="button" class="filter-pill" data-sil="petite adult silhouette, balanced proportions">Petite Adult</button>
+                    <button type="button" class="filter-pill" data-sil="broad-shouldered muscular silhouette">Muscular</button>
+                  </div>
+                  <input type="text" id="id-silhouette" class="win-input" placeholder="e.g., slender hourglass silhouette, long legs" />
+                </div>
+
+                <div class="identity-grid">
+                  <div class="field">
+                    <label for="id-vibe" data-i18n="idVibeLabel">Fixed Traits / Aesthetic</label>
+                    <input type="text" id="id-vibe" class="win-input" placeholder="e.g., subtle scar above brow, editorial look" />
+                  </div>
+                  <div class="field">
+                    <label for="id-signature-outfit" data-i18n="sigOutfitLabel">Signature Outfit Summary</label>
+                    <input type="text" id="id-signature-outfit" class="win-input" placeholder="e.g., midnight wool greatcoat with silver trim" />
+                  </div>
+                </div>
+
+                <div class="embedded-market">
+                  <div class="card-head wrap-head">
+                    <strong data-i18n="portraitMarketTitle">Portrait Supermarket (1,499 CC0 Faces)</strong>
+                    <div class="row-gap">
+                      <input type="text" id="p1-search" class="win-input compact-search" placeholder="Search hair / style..." />
+                      <button type="button" class="win-mini-btn" id="btn-clear-face" data-i18n="clearBtn">Clear</button>
+                    </div>
+                  </div>
+                  <div class="filter-row" id="p1-filters"></div>
+                  <div class="card-sub" id="p1-status"></div>
+                  <div class="market-grid" id="p1-grid"></div>
+                  <div class="row-center" id="p1-more-wrap" hidden>
+                    <button type="button" class="win-btn" id="btn-p1-more" data-i18n="loadMoreBtn">Load More</button>
+                  </div>
+                </div>
+
+                <div class="phase-footer">
+                  <span></span>
+                  <button type="button" class="win-btn primary" data-goto-phase="2" data-i18n="nextP2AnchorsBtn">Next: Portrait &amp; Hero Lab →</button>
                 </div>
               </div>
 
-              <!-- Embedded Pose & Outfit Supermarket (Always Unfiltered) -->
-              <div class="embedded-market">
+              <!-- PHASE 2: PORTRAIT & HERO LAB (NEW) -->
+              <div class="phase-panel" id="phase-2">
                 <div class="card-head wrap-head">
-                  <div class="market-tabs">
-                    <button type="button" class="market-tab active" data-p2-tab="poses"><span data-i18n="tabPoses">Poses</span> <span class="tab-count" id="count-poses">1,439</span></button>
-                    <button type="button" class="market-tab" data-p2-tab="outfits"><span data-i18n="tabOutfits">Outfits</span> <span class="tab-count" id="count-outfits">3,224</span></button>
+                  <div>
+                    <h2 data-i18n="p2LabTitle">Phase 2 · Portrait &amp; Hero Lab</h2>
+                    <p class="card-sub" data-i18n="p2LabSub">Lock canonical Portrait (face) and Hero (full-body) anchors before staging or modifying.</p>
                   </div>
-                  <div class="row-gap">
-                    <input type="text" id="p2-search" class="win-input compact-search" placeholder="Search poses or outfits..." />
-                    <label class="win-mini-btn" for="upload-outfit-input" data-i18n="uploadOutfitBtn">+ Upload Outfit</label>
-                    <input type="file" id="upload-outfit-input" accept="image/*" hidden />
-                    <button type="button" class="win-mini-btn" id="btn-clear-p2" data-i18n="clearBtn">Clear</button>
+                  <span class="readiness-pill" id="anchor-status-pill">0 / 2 Anchors</span>
+                </div>
+
+                <div class="anchor-lab-grid">
+                  <!-- 2A: Canonical Portrait -->
+                  <div class="anchor-card">
+                    <div class="card-head">
+                      <strong data-i18n="card2ATitle">2A · Canonical Portrait</strong>
+                      <span class="mono-pill" id="badge-portrait-pinned">Pending</span>
+                    </div>
+                    <div class="anchor-preview-box" id="preview-anchor-portrait">No Portrait pinned</div>
+                    <div class="field">
+                      <label for="anchor-p-framing">Framing</label>
+                      <select id="anchor-p-framing" class="win-select">
+                        <option value="Bust-Up Portrait">Bust-Up (Default)</option>
+                        <option value="Headshot Portrait">Headshot</option>
+                        <option value="3/4 Close Portrait">3/4 Close Portrait</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="anchor-p-lighting">Lighting Lock</label>
+                      <select id="anchor-p-lighting" class="win-select">
+                        <option value="Clean neutral studio softbox lighting, accurate skin and hair tones">Clean Neutral Studio</option>
+                        <option value="Soft rim lighting with clean face visibility">Soft Rim</option>
+                        <option value="">Match Art Direction</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="anchor-p-expression">Expression</label>
+                      <input type="text" id="anchor-p-expression" class="win-input" value="Neutral calm expression, looking at camera" />
+                    </div>
+                    <div class="row-gap wrap-head">
+                      <button type="button" class="win-btn primary" id="btn-compile-portrait" data-i18n="compilePortraitBtn">Compile Portrait</button>
+                      <label class="win-btn" for="upload-anchor-portrait" data-i18n="pinPortraitBtn">Pin Upload</label>
+                      <input type="file" id="upload-anchor-portrait" accept="image/*" hidden />
+                      <button type="button" class="win-btn" id="btn-pin-gen-portrait" data-i18n="pinGeneratedBtn">Pin Generated</button>
+                    </div>
+                  </div>
+
+                  <!-- 2B: Canonical Hero Shot -->
+                  <div class="anchor-card">
+                    <div class="card-head">
+                      <strong data-i18n="card2BTitle">2B · Canonical Hero Shot</strong>
+                      <span class="mono-pill" id="badge-hero-pinned">Pending</span>
+                    </div>
+                    <div class="anchor-preview-box" id="preview-anchor-hero">No Hero pinned</div>
+                    <div class="field">
+                      <label for="anchor-h-shot">Shot Preset</label>
+                      <select id="anchor-h-shot" class="win-select">
+                        <option value="Full-Body Heroic Stance">Full-Body Heroic Stance</option>
+                        <option value="3/4 Standing Key Art">3/4 Standing Key Art</option>
+                        <option value="Turnaround Reference Sheet">Turnaround Reference</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="anchor-h-outfit">Signature Outfit</label>
+                      <input type="text" id="anchor-h-outfit" class="win-input" placeholder="Uses Signature Outfit from Phase 1" />
+                    </div>
+                    <div class="row-gap wrap-head">
+                      <button type="button" class="win-btn primary" id="btn-compile-hero" data-i18n="compileHeroBtn">Compile Hero</button>
+                      <label class="win-btn" for="upload-anchor-hero" data-i18n="pinHeroBtn">Pin Upload</label>
+                      <input type="file" id="upload-anchor-hero" accept="image/*" hidden />
+                      <button type="button" class="win-btn" id="btn-pin-gen-hero" data-i18n="pinGeneratedBtn">Pin Generated</button>
+                    </div>
                   </div>
                 </div>
-                <div class="filter-row" id="p2-filters"></div>
-                <div class="filter-row" id="p2-angle-filters"></div>
-                <div class="card-sub" id="p2-status"></div>
-                <div class="market-grid" id="p2-grid"></div>
-                <div class="row-center" id="p2-more-wrap" hidden>
-                  <button type="button" class="win-btn" id="btn-p2-more" data-i18n="loadMoreBtn">Load More</button>
+
+                <div class="phase-footer wrap-head">
+                  <button type="button" class="win-btn" data-goto-phase="1" data-i18n="backP1Btn">← Identity</button>
+                  <div class="row-gap">
+                    <button type="button" class="win-btn" id="btn-lab-open-modify" data-i18n="openModifyBtn">Open in Modify Studio →</button>
+                    <button type="button" class="win-btn primary" data-goto-phase="3" data-i18n="nextP3SceneBtn">Skip / Scene Staging →</button>
+                  </div>
                 </div>
               </div>
 
-              <div class="phase-footer">
-                <button type="button" class="win-btn" data-goto-phase="1" data-i18n="backP1Btn">← Character Identity</button>
-                <button type="button" class="win-btn primary" data-goto-phase="3" data-i18n="nextP3Btn">Next: Art Direction &amp; Direct →</button>
+              <!-- PHASE 3: POSE, OUTFIT & ACTION -->
+              <div class="phase-panel" id="phase-3">
+                <div class="card-head wrap-head">
+                  <div>
+                    <h2 data-i18n="p2Title">Phase 3 · Pose, Outfit &amp; Action</h2>
+                    <p class="card-sub" data-i18n="p2Sub">Enter action/desire (EN or VI) and dress the mannequin from Poses &amp; Outfits.</p>
+                  </div>
+                  <label class="win-check-chip">
+                    <input type="checkbox" id="toggle-nobg" />
+                    <span data-i18n="noBg">No BG</span>
+                  </label>
+                </div>
+
+                <div class="p2-inputs">
+                  <div class="field">
+                    <label for="input-intent" data-i18n="actionLabel">Action / Desire (EN or Tiếng Việt)</label>
+                    <textarea id="input-intent" class="win-textarea" rows="2" placeholder="e.g., editorial fashion pose, or: đang quỳ nhìn qua vai..."></textarea>
+                  </div>
+                  <div class="identity-grid">
+                    <div class="field">
+                      <label for="input-props" data-i18n="propsLabel">Props</label>
+                      <input type="text" id="input-props" class="win-input" placeholder="e.g., lantern, goblet, umbrella" />
+                    </div>
+                    <div class="field">
+                      <label for="input-scene" data-i18n="sceneLabel">Scene / Environment</label>
+                      <input type="text" id="input-scene" class="win-input" placeholder="e.g., minimalist studio, moonlit balcony" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="embedded-market">
+                  <div class="card-head wrap-head">
+                    <div class="market-tabs">
+                      <button type="button" class="market-tab active" data-p2-tab="poses"><span data-i18n="tabPoses">Poses</span> <span class="tab-count" id="count-poses">1,439</span></button>
+                      <button type="button" class="market-tab" data-p2-tab="outfits"><span data-i18n="tabOutfits">Outfits</span> <span class="tab-count" id="count-outfits">3,224</span></button>
+                    </div>
+                    <div class="row-gap">
+                      <input type="text" id="p2-search" class="win-input compact-search" placeholder="Search poses or outfits..." />
+                      <label class="win-mini-btn" for="upload-outfit-input" data-i18n="uploadOutfitBtn">+ Upload Outfit</label>
+                      <input type="file" id="upload-outfit-input" accept="image/*" hidden />
+                      <button type="button" class="win-mini-btn" id="btn-clear-p2" data-i18n="clearBtn">Clear</button>
+                    </div>
+                  </div>
+                  <div class="filter-row" id="p2-filters"></div>
+                  <div class="filter-row" id="p2-angle-filters"></div>
+                  <div class="card-sub" id="p2-status"></div>
+                  <div class="market-grid" id="p2-grid"></div>
+                  <div class="row-center" id="p2-more-wrap" hidden>
+                    <button type="button" class="win-btn" id="btn-p2-more" data-i18n="loadMoreBtn">Load More</button>
+                  </div>
+                </div>
+
+                <div class="phase-footer">
+                  <button type="button" class="win-btn" data-goto-phase="2" data-i18n="backP2AnchorsBtn">← Portrait &amp; Hero</button>
+                  <button type="button" class="win-btn primary" data-goto-phase="4" data-i18n="nextP4Btn">Next: Art Direction &amp; Direct →</button>
+                </div>
+              </div>
+
+              <!-- PHASE 4: ART DIRECTION, ARTISTIC INTENT & DIRECTOR -->
+              <div class="phase-panel" id="phase-4">
+                <div class="card-head wrap-head">
+                  <div>
+                    <h2 data-i18n="p3Title">Phase 4 · Art Direction &amp; Director</h2>
+                    <p class="card-sub" data-i18n="p3Sub">Choose visual systems &amp; Artistic Intent, then compile the final prompt.</p>
+                  </div>
+                  <div class="win-seg" role="group">
+                    <button type="button" class="win-seg-btn active" data-mode="basic" data-i18n="modeBasic">Basic</button>
+                    <button type="button" class="win-seg-btn" data-mode="advanced" data-i18n="modeAdvanced">Advanced</button>
+                  </div>
+                </div>
+
+                <div class="art-grid">
+                  <div class="field">
+                    <label for="select-style" data-i18n="baseStyleLabel">Base Style</label>
+                    <select id="select-style" class="win-select"></select>
+                  </div>
+                  <div class="field">
+                    <label for="select-medium" data-i18n="mediumLabel">Drawing Medium</label>
+                    <select id="select-medium" class="win-select"></select>
+                  </div>
+                  <div class="field advanced-only">
+                    <label for="select-linework" data-i18n="lineworkLabel">Linework</label>
+                    <select id="select-linework" class="win-select"></select>
+                  </div>
+                  <div class="field advanced-only">
+                    <div class="label-row">
+                      <label for="select-shading" data-i18n="shadingLabel">Shading</label>
+                      <span class="rec-tag" id="shading-rec-badge" hidden>★</span>
+                    </div>
+                    <select id="select-shading" class="win-select"></select>
+                  </div>
+                  <div class="field">
+                    <div class="label-row">
+                      <label for="select-color-grade" data-i18n="colorGradeLabel">Color Grading</label>
+                      <div class="swatches" id="grade-swatches"></div>
+                    </div>
+                    <select id="select-color-grade" class="win-select"></select>
+                  </div>
+                  <div class="field advanced-only">
+                    <div class="label-row">
+                      <label for="range-grade-strength" data-i18n="gradeStrengthLabel">Strength</label>
+                      <span class="mono-pill" id="grade-strength-val">50%</span>
+                    </div>
+                    <input type="range" id="range-grade-strength" class="win-range" min="0" max="100" value="50" />
+                  </div>
+                  <div class="field">
+                    <label for="select-lighting" data-i18n="lightingLabel">Lighting</label>
+                    <select id="select-lighting" class="win-select"></select>
+                  </div>
+                  <div class="field advanced-only">
+                    <label for="select-camera" data-i18n="cameraLabel">Camera</label>
+                    <select id="select-camera" class="win-select"></select>
+                  </div>
+                </div>
+
+                <div class="preset-bar">
+                  <div class="field" id="artistic-intent-group" style="flex:1">
+                    <label for="artistic-intent-select" data-i18n="artisticIntentLabel">Artistic Intent</label>
+                    <select id="artistic-intent-select" class="win-select">
+                      <option value="auto" selected>Auto (Detect)</option>
+                      <option value="general">General</option>
+                      <option value="fashion_editorial">Fashion Editorial</option>
+                      <option value="lingerie_editorial">Lingerie Editorial</option>
+                      <option value="boudoir_fine_art">Boudoir Fine Art</option>
+                      <option value="implied_nude_art">Implied Nude Art</option>
+                    </select>
+                  </div>
+                  <div class="field" style="flex:1">
+                    <label for="select-saved-preset">Preset</label>
+                    <div class="row-gap">
+                      <select id="select-saved-preset" class="win-select"></select>
+                      <button type="button" class="win-btn" id="btn-save-preset" data-i18n="savePresetBtn">+ Save</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="phase-footer">
+                  <button type="button" class="win-btn" data-goto-phase="3" data-i18n="backP3Btn">← Pose &amp; Outfit</button>
+                  <button type="button" class="win-btn primary" id="btn-send-from-p3" data-i18n="sendToChatBtn">Paste &amp; Send to Chat →</button>
+                </div>
               </div>
             </div>
 
-            <!-- PHASE 3: ART DIRECTION & FINAL PROMPT -->
-            <div class="phase-panel" id="phase-3">
-              <div class="card-head wrap-head">
-                <div>
-                  <h2 data-i18n="p3Title">Phase 3 · Art Direction &amp; Director</h2>
-                  <p class="card-sub" data-i18n="p3Sub">Choose visual medium, linework, shading &amp; grading, then let Director build the final prompt.</p>
+            <!-- ==================== MODIFY STUDIO (3 STEPS) ==================== -->
+            <div class="mode-container" id="mode-modify">
+              <div class="phase-stepper" role="tablist">
+                <button type="button" class="phase-step active" data-modify-step="1"><span class="step-num">1</span><span data-i18n="modStep1">Source &amp; Lock</span></button>
+                <button type="button" class="phase-step" data-modify-step="2"><span class="step-num">2</span><span data-i18n="modStep2">Delta Workbench</span></button>
+                <button type="button" class="phase-step" data-modify-step="3"><span class="step-num">3</span><span data-i18n="modStep3">Edit Director</span></button>
+              </div>
+
+              <!-- M1: SOURCE & IDENTITY LOCK -->
+              <div class="modify-panel active" id="modify-step-1">
+                <div class="card-head wrap-head">
+                  <div>
+                    <h2 data-i18n="m1Title">M1 · Character Source &amp; Identity Lock</h2>
+                    <p class="card-sub" data-i18n="m1Sub">Pick a saved character from Vault or upload an existing image, then lock what stays unchanged.</p>
+                  </div>
+                  <div class="win-seg">
+                    <button type="button" class="win-seg-btn active" data-mod-src="vault" data-i18n="modSrcVault">From Vault</button>
+                    <button type="button" class="win-seg-btn" data-mod-src="upload" data-i18n="modSrcUpload">Quick Upload</button>
+                  </div>
                 </div>
-                <div class="win-seg" role="group">
-                  <button type="button" class="win-seg-btn active" data-mode="basic" data-i18n="modeBasic">Basic</button>
-                  <button type="button" class="win-seg-btn" data-mode="advanced" data-i18n="modeAdvanced">Advanced</button>
+
+                <div id="mod-src-vault-box" class="field">
+                  <label for="mod-select-char">Vault Character</label>
+                  <select id="mod-select-char" class="win-select"></select>
+                </div>
+
+                <div id="mod-src-upload-box" class="identity-grid" hidden>
+                  <div class="field">
+                    <label>Primary Character Image</label>
+                    <label class="win-btn" for="mod-upload-primary">Upload Base Char</label>
+                    <input type="file" id="mod-upload-primary" accept="image/*" hidden />
+                  </div>
+                  <div class="field">
+                    <label>Optional Portrait Close-up</label>
+                    <div class="row-gap">
+                      <label class="win-btn" for="mod-upload-portrait">Upload Face Lock</label>
+                      <input type="file" id="mod-upload-portrait" accept="image/*" hidden />
+                      <button type="button" class="win-btn primary" id="btn-promote-vault">Promote to Vault</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lock-matrix">
+                  <strong data-i18n="identityLockTitle">Identity Lock Matrix</strong>
+                  <div class="chip-row">
+                    <label class="win-check-chip"><input type="checkbox" id="lock-face" checked /> <span>Lock Face</span></label>
+                    <label class="win-check-chip"><input type="checkbox" id="lock-hair" checked /> <span>Lock Hair</span></label>
+                    <label class="win-check-chip"><input type="checkbox" id="lock-body" checked /> <span>Lock Body</span></label>
+                    <label class="win-check-chip"><input type="checkbox" id="lock-traits" checked /> <span>Lock Traits</span></label>
+                    <label class="win-check-chip"><input type="checkbox" id="lock-style" /> <span>Lock Original Art Style</span></label>
+                  </div>
+                </div>
+
+                <div class="phase-footer">
+                  <span></span>
+                  <button type="button" class="win-btn primary" data-goto-mstep="2">Next: Delta Workbench →</button>
                 </div>
               </div>
 
-              <div class="art-grid">
-                <div class="field">
-                  <label for="select-style" data-i18n="baseStyleLabel">Base Style</label>
-                  <select id="select-style" class="win-select"></select>
-                </div>
-                <div class="field">
-                  <label for="select-medium" data-i18n="mediumLabel">Drawing Medium</label>
-                  <select id="select-medium" class="win-select"></select>
-                </div>
-                <div class="field advanced-only">
-                  <label for="select-linework" data-i18n="lineworkLabel">Linework</label>
-                  <select id="select-linework" class="win-select"></select>
-                </div>
-                <div class="field advanced-only">
-                  <div class="label-row">
-                    <label for="select-shading" data-i18n="shadingLabel">Shading</label>
-                    <span class="rec-tag" id="shading-rec-badge" hidden>★</span>
+              <!-- M2: DELTA EDIT WORKBENCH -->
+              <div class="modify-panel" id="modify-step-2">
+                <div class="card-head">
+                  <div>
+                    <h2 data-i18n="m2Title">M2 · Delta Edit Workbench</h2>
+                    <p class="card-sub" data-i18n="m2Sub">Toggle Modify only on the parts you want changed; everything else stays locked.</p>
                   </div>
-                  <select id="select-shading" class="win-select"></select>
                 </div>
-                <div class="field">
-                  <div class="label-row">
-                    <label for="select-color-grade" data-i18n="colorGradeLabel">Color Grading</label>
-                    <div class="swatches" id="grade-swatches"></div>
-                  </div>
-                  <select id="select-color-grade" class="win-select"></select>
-                </div>
-                <div class="field advanced-only">
-                  <div class="label-row">
-                    <label for="range-grade-strength" data-i18n="gradeStrengthLabel">Strength</label>
-                    <span class="mono-pill" id="grade-strength-val">50%</span>
-                  </div>
-                  <input type="range" id="range-grade-strength" class="win-range" min="0" max="100" value="50" />
-                </div>
-                <div class="field">
-                  <label for="select-lighting" data-i18n="lightingLabel">Lighting</label>
-                  <select id="select-lighting" class="win-select"></select>
-                </div>
-                <div class="field advanced-only">
-                  <label for="select-camera" data-i18n="cameraLabel">Camera</label>
-                  <select id="select-camera" class="win-select"></select>
-                </div>
-              </div>
 
-              <div class="preset-bar">
-                <select id="select-saved-preset" class="win-select"></select>
-                <button type="button" class="win-btn" id="btn-save-preset" data-i18n="savePresetBtn">+ Save Preset</button>
-              </div>
+                <div class="delta-grid">
+                  <!-- 1. Outfit Delta -->
+                  <div class="delta-card">
+                    <div class="card-head">
+                      <label class="win-check-chip"><input type="checkbox" id="delta-outfit-on" /> <strong>1. Outfit Delta</strong></label>
+                      <label class="win-mini-btn" for="delta-outfit-upload">+ Upload</label>
+                      <input type="file" id="delta-outfit-upload" accept="image/*" hidden />
+                    </div>
+                    <input type="text" id="delta-outfit-text" class="win-input" placeholder="New outfit description (or pick from Outfits)" />
+                  </div>
 
-              <!-- Director Output -->
-              <div class="director-box">
-                <div class="row-between wrap-head">
-                  <div class="row-gap">
-                    <select id="select-engine" class="win-select compact-select">
-                      <option value="local" data-i18n="engLocal">Smart Local</option>
-                      <option value="chat" data-i18n="engChat">Chat AI Refine</option>
-                      <option value="llm" data-i18n="engLlm">API LLM</option>
+                  <!-- 2. Pose & Camera Delta -->
+                  <div class="delta-card">
+                    <div class="card-head">
+                      <label class="win-check-chip"><input type="checkbox" id="delta-pose-on" /> <strong>2. Pose &amp; Camera Delta</strong></label>
+                      <label class="win-mini-btn" for="delta-pose-upload">+ Upload Pose</label>
+                      <input type="file" id="delta-pose-upload" accept="image/*" hidden />
+                    </div>
+                    <select id="delta-pose-camera" class="win-select">
+                      <option value="">Keep Framing</option>
+                      <option value="Full-Body">Full-Body</option>
+                      <option value="Thigh-Up">Thigh-Up</option>
+                      <option value="Waist-Up">Waist-Up</option>
+                      <option value="Close-Up">Close-Up</option>
                     </select>
-                    <button type="button" class="win-btn primary" id="btn-direct" data-i18n="directBtn">✦ Direct Final Prompt</button>
                   </div>
-                  <div class="row-gap">
-                    <button type="button" class="win-btn" id="btn-copy-prompt" data-i18n="copyPromptBtn">Copy</button>
-                    <button type="button" class="win-btn" id="btn-save-history" data-i18n="saveHistoryBtn">Save</button>
+
+                  <!-- 3. Expression & Hair Delta -->
+                  <div class="delta-card">
+                    <label class="win-check-chip"><input type="checkbox" id="delta-expr-on" /> <strong>3. Expression &amp; Hair Delta</strong></label>
+                    <input type="text" id="delta-expr-text" class="win-input" placeholder="New expression (e.g., confident smirk, looking over shoulder)" />
+                    <input type="text" id="delta-hair-text" class="win-input" placeholder="Optional hair override (triggers warning if Lock Hair ON)" />
+                  </div>
+
+                  <!-- 4. Action & Props Delta -->
+                  <div class="delta-card">
+                    <label class="win-check-chip"><input type="checkbox" id="delta-action-on" /> <strong>4. Action &amp; Props Delta</strong></label>
+                    <input type="text" id="delta-action-text" class="win-input" placeholder="Action (EN or VI)" />
+                    <input type="text" id="delta-props-text" class="win-input" placeholder="New props" />
+                  </div>
+
+                  <!-- 5. Scene & Lighting Delta -->
+                  <div class="delta-card">
+                    <div class="card-head">
+                      <label class="win-check-chip"><input type="checkbox" id="delta-scene-on" /> <strong>5. Scene &amp; Lighting Delta</strong></label>
+                      <label class="win-check-chip"><input type="checkbox" id="delta-nobg" /> <span>No BG</span></label>
+                    </div>
+                    <input type="text" id="delta-scene-text" class="win-input" placeholder="New scene environment" />
+                    <input type="text" id="delta-lighting-text" class="win-input" placeholder="New lighting (e.g., warm candlelight)" />
+                  </div>
+
+                  <!-- 6. Art Direction Override -->
+                  <div class="delta-card">
+                    <label class="win-check-chip"><input type="checkbox" id="delta-ad-on" /> <strong>6. Art Direction Override</strong></label>
+                    <p class="card-sub">Uses the 7 Art Direction controls from Create Phase 4 (ignored if Lock Style is ON).</p>
                   </div>
                 </div>
 
-                <div id="director-notes" class="notes-list"></div>
-                <textarea id="prompt-preview" class="win-textarea mono-prompt" rows="9"></textarea>
-                <div class="ref-pills-wrap" id="ref-pills-wrap"></div>
+                <div class="phase-footer">
+                  <button type="button" class="win-btn" data-goto-mstep="1">← Source &amp; Lock</button>
+                  <button type="button" class="win-btn primary" data-goto-mstep="3">Next: Edit Director →</button>
+                </div>
               </div>
 
-              <div class="phase-footer">
-                <button type="button" class="win-btn" data-goto-phase="2" data-i18n="backP2Btn">← Pose, Outfit &amp; Action</button>
-                <button type="button" class="win-btn primary" id="btn-send-from-p3" data-i18n="sendToChatBtn">Paste &amp; Send to Chat →</button>
+              <!-- M3: EDIT DIRECTOR -->
+              <div class="modify-panel" id="modify-step-3">
+                <div class="card-head">
+                  <div>
+                    <h2>M3 · Edit Director &amp; Variant Save</h2>
+                    <p class="card-sub">Review Reference Slots (`Image 1..3`) and save generated outputs as Character Variants.</p>
+                  </div>
+                  <button type="button" class="win-btn primary" id="btn-save-variant" data-i18n="saveVariantBtn">Save Result as Variant</button>
+                </div>
+                <div class="phase-footer">
+                  <button type="button" class="win-btn" data-goto-mstep="2">← Delta Workbench</button>
+                  <button type="button" class="win-btn primary" id="btn-mod-compile">✦ Compile Edit Prompt</button>
+                </div>
               </div>
+            </div>
+
+            <!-- ==================== CHARACTER VAULT ==================== -->
+            <div class="mode-container" id="mode-vault">
+              <div class="card-head">
+                <div>
+                  <h2 data-i18n="vaultTitle">Character Vault</h2>
+                  <p class="card-sub" data-i18n="vaultSub">All saved characters with Canonical Portrait &amp; Hero anchors and Modify Variants.</p>
+                </div>
+              </div>
+              <div class="vault-grid" id="vault-grid"></div>
+            </div>
+
+            <!-- SHARED DIRECTOR OUTPUT + ARTISTIC INTENT CLASSIFICATION PANEL -->
+            <div class="director-box" id="shared-director-box">
+              <div class="row-between wrap-head">
+                <div class="row-gap">
+                  <select id="select-engine" class="win-select compact-select">
+                    <option value="local" data-i18n="engLocal">Smart Local</option>
+                    <option value="chat" data-i18n="engChat">Chat AI Refine</option>
+                    <option value="llm" data-i18n="engLlm">API LLM</option>
+                  </select>
+                  <button type="button" class="win-btn primary" id="btn-direct" data-i18n="directBtn">✦ Direct Final Prompt</button>
+                </div>
+                <div class="row-gap">
+                  <button type="button" class="win-btn" id="btn-copy-prompt" data-i18n="copyPromptBtn">Copy</button>
+                  <button type="button" class="win-btn" id="btn-save-history" data-i18n="saveHistoryBtn">Save</button>
+                </div>
+              </div>
+
+              <!-- Artistic Intent Classification & Provider Compatibility Panel -->
+              <aside id="artistic-classification-panel" class="classification-card" aria-live="polite">
+                <div class="card-head">
+                  <strong data-i18n="artisticIntentPanelTitle">Content Classification &amp; Provider Compatibility</strong>
+                  <span class="mono-pill" id="compat-status-pill">Compatible</span>
+                </div>
+                <div id="classification-badges" class="badge-grid"></div>
+                <div id="provider-compatibility-warnings" class="notes-list"></div>
+              </aside>
+
+              <div id="director-notes" class="notes-list"></div>
+              <textarea id="prompt-preview" class="win-textarea mono-prompt" rows="8"></textarea>
+              <div class="ref-pills-wrap" id="ref-pills-wrap"></div>
             </div>
           </div>
 
-          <!-- RIGHT DOCK: LIVE MANNEQUIN SUMMARY + INTEGRATED AI CHAT -->
+          <!-- RIGHT DOCK: LIVE MANNEQUIN + GENERATE (0đ) & INTEGRATED AI CHAT -->
           <div class="dock-column">
-            <!-- Live Mannequin Summary Card -->
             <div class="fluent-card mannequin-dock">
               <div class="card-head">
                 <h2 data-i18n="mannequinTitle">Live Mannequin</h2>
@@ -333,14 +604,12 @@
               </div>
             </div>
 
-            <!-- Right Bottom Dock: Generate (0đ) & Integrated AI Chat -->
             <div class="fluent-card chat-pane">
               <div class="dock-tabs">
                 <button type="button" class="dock-tab active" data-dock-tab="generate" data-i18n="dockTabGen">✦ Generate (0đ)</button>
                 <button type="button" class="dock-tab" data-dock-tab="chat" data-i18n="dockTabChat">💬 AI Chat</button>
               </div>
 
-              <!-- TAB A: DIRECT 0đ IMAGE GENERATION -->
               <div class="dock-panel active" id="dock-panel-generate">
                 <div class="gen-providers">
                   <button type="button" class="filter-pill active" data-gen-provider="comfyui">ComfyUI (Colab)</button>
@@ -348,7 +617,6 @@
                   <button type="button" class="filter-pill" data-gen-provider="cloudflare">Cloudflare Free</button>
                 </div>
 
-                <!-- ComfyUI (Colab) Config -->
                 <div class="gen-cfg" id="cfg-gen-comfyui">
                   <div class="row-gap">
                     <input type="text" id="gen-comfy-url" class="win-input" placeholder="https://xxxx.trycloudflare.com or http://127.0.0.1:8188" />
@@ -381,7 +649,6 @@
                   <p class="card-sub" data-i18n="colabHint">Colab notebook included: colab/Leonardo_Studio_ComfyUI_Colab.ipynb</p>
                 </div>
 
-                <!-- HF ZeroGPU Config -->
                 <div class="gen-cfg" id="cfg-gen-hf" hidden>
                   <div class="art-grid">
                     <div class="field">
@@ -396,7 +663,6 @@
                   <p class="card-sub" data-i18n="hfHint">Free ZeroGPU public inference (no API key required, rate-limited by HF).</p>
                 </div>
 
-                <!-- Cloudflare Free Config -->
                 <div class="gen-cfg" id="cfg-gen-cf" hidden>
                   <div class="art-grid">
                     <div class="field">
@@ -424,7 +690,6 @@
                 </div>
               </div>
 
-              <!-- TAB B: INTEGRATED AI CHAT -->
               <div class="dock-panel" id="dock-panel-chat">
                 <div class="card-head">
                   <div>
@@ -504,7 +769,7 @@
 
           <div class="fluent-card">
             <h2 data-i18n="backupTitle">Local Storage &amp; Backup</h2>
-            <p class="card-sub" data-i18n="backupSub">Export or import studio.json (Schema v2) or open your local uploads folder.</p>
+            <p class="card-sub" data-i18n="backupSub">Export or import studio.json (Schema v3) or open your local uploads folder.</p>
             <div class="row-gap">
               <button type="button" class="win-btn primary" id="btn-export" data-i18n="exportBtn">Export JSON</button>
               <label class="win-btn" for="input-import-json" data-i18n="importBtn">Import JSON</label>
@@ -519,6 +784,7 @@
 
   <div class="win-toast" id="win-toast" hidden></div>
 
+  <script src="/js/artistic-intent-refiner.js"></script>
   <script src="/js/director.js"></script>
   <script src="/js/app.js"></script>
 </body>

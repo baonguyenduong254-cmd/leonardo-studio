@@ -13,6 +13,11 @@
 ### Overview
 **Leonardo Studio** (`v0.4.0`) is a desktop & local-web **Art Direction Studio** designed for creators who want a **0-API-cost** workflow using their existing **ChatGPT**, **Venice AI**, or **Gemini** chat subscriptions—controlling not only **Character + Pose + Outfit + Scene**, but also **Drawing Medium**, **Linework**, **Shading**, and **Color Grading** as four independent visual systems.
 
+### Dual-Mode Studio & Artistic Intent (`v0.9.0`)
+- **Top Mode Switcher:** `Create Mode` (4 Phases: `Identity` → `Portrait & Hero Lab` → `Pose & Outfit` → `Art & Direct`), `Modify Studio` (3 Steps: `Source & Lock` → `Delta Workbench` → `Edit Director`), and `Character Vault` (`anchors.portrait`, `anchors.hero`, `variants[]`).
+- **Artistic Intent Refinement System** (`public/js/artistic-intent-refiner.js`): 4-dimension classification (`attire`, `artisticIntent`, `sexualContent`, `adultStatus`), editorial vocabulary cues, minor/real-person safety gates, and provider compatibility warnings (`ChatGPT`, `Gemini`, `Venice AI`, `Custom Port`).
+- **Schema v3 Migration** (`server.py`): Auto-backs up `data/studio.v2.bak.json`, migrates `characters` to `anchors`/`variants`, and adds `/api/characters/<id>/anchor` and `/api/characters/<id>/variants`.
+
 ### Zero-Cost Direct Image Generation (`v0.8.0`)
 - **`✦ Generate (0đ)` Dock Tab** (`server.py` `/api/generate`, `/api/comfyui/models`):
   - **ComfyUI (Google Colab / Kaggle):** Included 1-click notebook [Leonardo_Studio_ComfyUI_Colab.ipynb](colab/Leonardo_Studio_ComfyUI_Colab.ipynb) that launches ComfyUI (`Juggernaut XL`, `Illustrious XL`, `Pony V6 XL`, or `FLUX.1-schnell`) with a public `trycloudflare.com` URL. Paste the URL into Leonardo Studio to render directly into `data/uploads/`.

@@ -664,7 +664,8 @@ def build_portrait_catalog(force_refresh=False):
 
 DEFAULT_PORT = int(os.environ.get("STUDIO_PORT", "8765"))
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+BACKUP_V2_FILE = os.path.join(DATA_DIR, "studio.v2.bak.json")
 
 DEFAULT_ART_DIRECTION = {
     "mode": "basic",
@@ -678,7 +679,78 @@ DEFAULT_ART_DIRECTION = {
     "camera": "auto",
     "noBg": False,
     "nsfw": True,
+    "artisticIntent": "auto",
 }
+
+
+def _default_modify_draft():
+    return {
+        "sourceType": "vault",
+        "characterId": None,
+        "externalPrimaryRef": None,
+        "externalPortraitRef": None,
+        "locks": {
+            "lockFace": True,
+            "lockHair": True,
+            "lockBody": True,
+            "lockTraits": True,
+            "lockStyle": False,
+        },
+        "deltas": {
+            "outfit": {"enabled": False, "refUrl": None, "text": ""},
+            "pose": {"enabled": False, "refUrl": None, "camera": ""},
+            "expressionHair": {"enabled": False, "expression": "", "hairOverride": ""},
+            "actionProps": {"enabled": False, "action": "", "props": ""},
+            "sceneLighting": {"enabled": False, "scene": "", "lighting": "", "noBg": False},
+            "artDirection": {"enabled": False},
+        },
+    }
+
+
+def _normalize_character_v3(ch):
+    if not isinstance(ch, dict):
+        return ch
+    out = dict(ch)
+    out.setdefault("signatureOutfit", "")
+    out.setdefault("bodySilhouette", out.get("silhouette", ""))
+    out.setdefault("eyesFace", out.get("eyes", ""))
+    out.setdefault("fixedTraits", out.get("vibe", "") or out.get("traits", ""))
+    face_ref = out.get("faceRef") or out.get("portraitUrl") or ""
+    out["faceRef"] = face_ref
+    anchors = out.get("anchors")
+    if not isinstance(anchors, dict):
+        anchors = {
+            "portrait": (
+                {
+                    "imageUrl": face_ref,
+                    "framing": "Bust-Up",
+                    "lighting": "Legacy FaceRef",
+                    "prompt": "",
+                    "updatedAt": out.get("updatedAt"),
+                }
+                if face_ref
+                else None
+            ),
+            "hero": (
+                {
+                    "imageUrl": out.get("heroUrl"),
+                    "shot": "Full-Body Heroic Stance",
+                    "outfitRef": None,
+                    "prompt": "",
+                    "updatedAt": out.get("updatedAt"),
+                }
+                if out.get("heroUrl")
+                else None
+            ),
+        }
+    else:
+        anchors = {
+            "portrait": anchors.get("portrait"),
+            "hero": anchors.get("hero"),
+        }
+    out["anchors"] = anchors
+    out["variants"] = list(out.get("variants", [])) if isinstance(out.get("variants"), list) else []
+    return out
 
 
 def _normalize_art_direction(raw):
@@ -695,24 +767,52 @@ def _normalize_art_direction(raw):
         strength = 50
     merged["gradeStrength"] = max(0, min(100, strength))
     merged["noBg"] = bool(merged.get("noBg", False))
-    merged["nsfw"] = bool(merged.get("nsfw", False))
+    merged["nsfw"] = bool(merged.get("nsfw", True))
     return merged
 
 
 def migrate_state(data):
-    """Migrate v1/unversioned studio state to Schema v2 without losing user data."""
+    """Migrate v1/v2 studio state to Schema v3 without losing user data."""
     source = data if isinstance(data, dict) else {}
     raw_settings = source.get("settings")
     settings = dict(raw_settings) if isinstance(raw_settings, dict) else {}
     settings["artDirection"] = _normalize_art_direction(settings.get("artDirection"))
 
+    raw_ui = source.get("ui")
+    ui = {
+        "activeMode": "create",
+        "activeCreatePhase": 1,
+        "activeModifyStep": 1,
+        "lang": "en",
+    }
+    if isinstance(raw_ui, dict):
+        ui.update(raw_ui)
+
+    raw_draft = source.get("modifyDraft")
+    draft = _default_modify_draft()
+    if isinstance(raw_draft, dict):
+        for k in ("sourceType", "characterId", "externalPrimaryRef", "externalPortraitRef"):
+            if k in raw_draft:
+                draft[k] = raw_draft[k]
+        if isinstance(raw_draft.get("locks"), dict):
+            draft["locks"].update(raw_draft["locks"])
+        if isinstance(raw_draft.get("deltas"), dict):
+            for dk, dv in raw_draft["deltas"].items():
+                if isinstance(dv, dict) and dk in draft["deltas"]:
+                    draft["deltas"][dk].update(dv)
+
+    chars = source.get("characters", [])
+    norm_chars = [_normalize_character_v3(c) for c in chars] if isinstance(chars, list) else []
+
     return {
         "schemaVersion": SCHEMA_VERSION,
-        "characters": list(source.get("characters", [])) if isinstance(source.get("characters"), list) else [],
+        "ui": ui,
+        "characters": norm_chars,
         "poses": list(source.get("poses", [])) if isinstance(source.get("poses"), list) else [],
         "outfits": list(source.get("outfits", [])) if isinstance(source.get("outfits"), list) else [],
         "stylePresets": list(source.get("stylePresets", [])) if isinstance(source.get("stylePresets"), list) else [],
         "settings": settings,
+        "modifyDraft": draft,
         "history": list(source.get("history", [])) if isinstance(source.get("history"), list) else [],
     }
 
@@ -763,6 +863,8 @@ def read_state():
             raise ValueError("Invalid state root")
         migrated = migrate_state(data)
         if data.get("schemaVersion") != SCHEMA_VERSION:
+            if (data.get("schemaVersion") or 1) < 3 and not os.path.exists(BACKUP_V2_FILE):
+                write_utf8(BACKUP_V2_FILE, json.dumps(data, indent=2, ensure_ascii=False))
             write_utf8(STATE_FILE, json.dumps(migrated, indent=2, ensure_ascii=False))
         return migrated
     except Exception:
@@ -868,7 +970,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
 
-        if path == "/api/state":
+        if path in ("/api/state", "/api/studio"):
             self._send_json(200, read_state())
             return
 
@@ -968,13 +1070,78 @@ class StudioHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
 
-        if path == "/api/state":
+        if path in ("/api/state", "/api/studio"):
             try:
                 body = self._read_json_body()
                 saved = write_state(body)
                 self._send_json(200, {"ok": True, "state": saved})
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
+            return
+
+        m_anchor = re.match(r"^/api/characters/([^/]+)/anchor$", path)
+        if m_anchor:
+            try:
+                char_id = m_anchor.group(1)
+                body = self._read_json_body()
+                anchor_type = body.get("anchorType")
+                if anchor_type not in ("portrait", "hero"):
+                    raise ValueError("anchorType must be 'portrait' or 'hero'")
+                image_url = body.get("imageUrl") or ""
+                if body.get("dataUrl"):
+                    image_url, _ = save_data_url("{0}_{1}.png".format(char_id, anchor_type), body["dataUrl"])
+                st = read_state()
+                target_char = next((c for c in st["characters"] if c.get("id") == char_id), None)
+                if not target_char:
+                    raise ValueError("Character not found")
+                now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                target_char.setdefault("anchors", {"portrait": None, "hero": None})
+                target_char["anchors"][anchor_type] = {
+                    "imageUrl": image_url,
+                    "framing": body.get("framing", ""),
+                    "lighting": body.get("lighting", ""),
+                    "shot": body.get("shot", ""),
+                    "outfitRef": body.get("outfitRef"),
+                    "prompt": body.get("prompt", ""),
+                    "updatedAt": now_iso,
+                }
+                if anchor_type == "portrait":
+                    target_char["portraitUrl"] = image_url
+                else:
+                    target_char["heroUrl"] = image_url
+                target_char["updatedAt"] = now_iso
+                saved = write_state(st)
+                self._send_json(200, {"ok": True, "state": saved})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        m_var = re.match(r"^/api/characters/([^/]+)/variants$", path)
+        if m_var:
+            try:
+                char_id = m_var.group(1)
+                body = self._read_json_body()
+                st = read_state()
+                target_char = next((c for c in st["characters"] if c.get("id") == char_id), None)
+                if not target_char:
+                    raise ValueError("Character not found")
+                now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                variant = {
+                    "id": body.get("id") or ("var_" + str(int(time.time() * 1000))),
+                    "label": body.get("label") or "Modified Variant",
+                    "imageUrl": body.get("imageUrl") or "",
+                    "sourceAnchor": body.get("sourceAnchor") or "hero",
+                    "locks": body.get("locks") or {},
+                    "deltas": body.get("deltas") or {},
+                    "compiledPrompt": body.get("compiledPrompt") or "",
+                    "createdAt": now_iso,
+                }
+                target_char.setdefault("variants", []).insert(0, variant)
+                target_char["updatedAt"] = now_iso
+                saved = write_state(st)
+                self._send_json(200, {"ok": True, "variant": variant, "state": saved})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/upload":
@@ -1021,6 +1188,28 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": str(exc)})
             return
 
+        self._send_json(404, {"error": "Unknown endpoint"})
+
+    def do_DELETE(self):
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        m_del = re.match(r"^/api/characters/([^/]+)/variants/([^/]+)$", path)
+        if m_del:
+            try:
+                char_id, var_id = m_del.group(1), m_del.group(2)
+                st = read_state()
+                target_char = next((c for c in st["characters"] if c.get("id") == char_id), None)
+                if not target_char:
+                    raise ValueError("Character not found")
+                before = len(target_char.get("variants") or [])
+                target_char["variants"] = [v for v in (target_char.get("variants") or []) if v.get("id") != var_id]
+                if len(target_char["variants"]) == before:
+                    raise ValueError("Variant not found")
+                saved = write_state(st)
+                self._send_json(200, {"ok": True, "state": saved})
+            except Exception as exc:
+                self._send_json(404, {"ok": False, "error": str(exc)})
+            return
         self._send_json(404, {"error": "Unknown endpoint"})
 
 

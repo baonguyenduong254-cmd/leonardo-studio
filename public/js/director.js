@@ -593,16 +593,266 @@
         "\n\nReference URLs:\n" +
         references
           .map(function (r) {
-            return "  " + r.index + ". " + r.slot + " — " + r.url;
+            return "  " + (r.index || r.slot) + ". " + (r.role && r.role.vi ? r.role.vi : r.role || r.slot) + " — " + r.url;
           })
           .join("\n");
     }
     return text;
   }
 
+  // ---------------------------------------------------------------------------
+  // Dual-Mode v0.9.0: Portrait / Hero / Modify Plan & Compiler + Artistic Refiner
+  // ---------------------------------------------------------------------------
+  function compileArtDirectionBlock(art, registry) {
+    var a = art || {};
+    var reg = registry || {};
+    var style = find(reg.styles, a.style);
+    var medium = find(reg.drawing_medium, a.medium);
+    var linework = find(reg.linework, a.linework);
+    var shading = find(reg.shading, a.shading);
+    var grade = find(reg.color_grading, a.colorGrade);
+    var lighting = find(reg.lighting, a.lighting);
+    var camera = find(reg.camera, a.camera);
+    var strip = [].concat((medium && medium.stripStylePhrases) || [], (shading && shading.stripStylePhrases) || []);
+    var stylePrompt = style ? stripPhrases(style.prompt, strip) || label(style, "en") : "";
+    var out = [];
+    if (stylePrompt) out.push("Style: " + sentence(stylePrompt));
+    if (medium && medium.id !== "model_native" && medium.prompt) out.push("Medium: " + sentence(medium.prompt));
+    if (linework && linework.prompt) out.push("Linework: " + sentence(linework.prompt));
+    if (shading && shading.prompt) out.push("Shading: " + sentence(shading.prompt));
+    var gd = gradeDescriptor(a.gradeStrength);
+    if (grade && grade.prompt && gd && grade.id !== "neutral_natural") {
+      out.push("Colour grade: " + grade.prompt + ", " + gd + " intensity.");
+    }
+    if (lighting && lighting.id !== "auto" && lighting.prompt) out.push("Lighting: " + sentence(lighting.prompt));
+    if (camera && camera.id !== "auto" && camera.prompt) out.push("Camera: " + sentence(camera.prompt));
+    return out.join("\n");
+  }
+
+  function resolveDirectorPlan(opts) {
+    var o = opts || {};
+    var compileMode = o.compileMode || "portrait";
+    var character = o.character || {};
+    var anchorOpts = o.anchorOpts || {};
+    var modifyDraft = o.modifyDraft || {};
+    var artDirection = o.artDirection || null;
+    var refs = [];
+    var warnings = [];
+    var codes = [];
+
+    if (compileMode === "portrait") {
+      var faceBase = character.faceRef || character.portraitUrl || character.thumbUrl;
+      if (faceBase) {
+        refs.push({ index: 1, slot: 1, role: "FACE_BASE", url: faceBase, thumbUrl: faceBase, label: "Initial Face Reference" });
+      }
+      return { compileMode: compileMode, refs: refs, warnings: warnings, codes: codes, effectiveArtDirection: artDirection };
+    }
+
+    if (compileMode === "hero") {
+      var faceLock = (character.anchors && character.anchors.portrait && character.anchors.portrait.imageUrl) || character.faceRef || character.portraitUrl;
+      if (faceLock) {
+        refs.push({ index: 1, slot: 1, role: "FACE_LOCK", url: faceLock, thumbUrl: faceLock, label: "Canonical Portrait (Face Lock)" });
+      } else {
+        warnings.push("Chưa có ảnh Portrait chuẩn; Hero Shot sẽ sinh khuôn mặt thuần từ mô tả văn bản.");
+      }
+      if (anchorOpts.signatureOutfitRef) {
+        var idx1 = refs.length + 1;
+        refs.push({ index: idx1, slot: idx1, role: "OUTFIT_TARGET", url: anchorOpts.signatureOutfitRef, thumbUrl: anchorOpts.signatureOutfitRef, label: "Signature Outfit" });
+      }
+      if (anchorOpts.heroPoseRef) {
+        var idx2 = refs.length + 1;
+        refs.push({ index: idx2, slot: idx2, role: "POSE_TARGET", url: anchorOpts.heroPoseRef, thumbUrl: anchorOpts.heroPoseRef, label: "Hero Pose" });
+      }
+      return { compileMode: compileMode, refs: refs, warnings: warnings, codes: codes, effectiveArtDirection: artDirection };
+    }
+
+    // compileMode === "modify"
+    var locks = modifyDraft.locks || {};
+    var deltas = modifyDraft.deltas || {};
+    var baseCharUrl = modifyDraft.sourceType === "upload"
+      ? modifyDraft.externalPrimaryRef
+      : ((character.anchors && character.anchors.hero && character.anchors.hero.imageUrl) ||
+         (character.anchors && character.anchors.portrait && character.anchors.portrait.imageUrl) ||
+         character.faceRef || character.portraitUrl);
+    var portraitLockUrl = modifyDraft.sourceType === "upload"
+      ? modifyDraft.externalPortraitRef
+      : (character.anchors && character.anchors.portrait && character.anchors.portrait.imageUrl);
+
+    if (!baseCharUrl) {
+      warnings.push("Chưa chọn nhân vật hoặc chưa tải ảnh nhân vật gốc để chỉnh sửa.");
+    }
+
+    var outfitRef = deltas.outfit && deltas.outfit.enabled ? deltas.outfit.refUrl : null;
+    var poseRef = deltas.pose && deltas.pose.enabled ? deltas.pose.refUrl : null;
+
+    if (baseCharUrl) {
+      refs.push({ index: 1, slot: 1, role: "BASE_CHARACTER", url: baseCharUrl, thumbUrl: baseCharUrl, label: "Base Character (Primary Anchor)" });
+    }
+
+    var needBoth = Boolean(outfitRef && poseRef);
+    if (portraitLockUrl && portraitLockUrl !== baseCharUrl && locks.lockFace !== false && !needBoth) {
+      var pIdx = refs.length + 1;
+      refs.push({ index: pIdx, slot: pIdx, role: "FACE_LOCK", url: portraitLockUrl, thumbUrl: portraitLockUrl, label: "Canonical Portrait (Face Lock)" });
+    } else if (portraitLockUrl && portraitLockUrl !== baseCharUrl && needBoth) {
+      warnings.push("Đã ưu tiên 2 slot còn lại cho Outfit & Pose; khuôn mặt sẽ khóa trực tiếp từ Image 1 (Base Character).");
+    }
+
+    if (outfitRef && refs.length < 3) {
+      var oIdx = refs.length + 1;
+      refs.push({ index: oIdx, slot: oIdx, role: "OUTFIT_TARGET", url: outfitRef, thumbUrl: outfitRef, label: "Target Outfit Reference" });
+    }
+    if (poseRef && refs.length < 3) {
+      var poIdx = refs.length + 1;
+      refs.push({ index: poIdx, slot: poIdx, role: "POSE_TARGET", url: poseRef, thumbUrl: poseRef, label: "Target Pose Reference" });
+    }
+
+    // Conflict checks
+    var hasHero = Boolean(modifyDraft.sourceType === "upload" ? modifyDraft.externalPrimaryRef : (character.anchors && character.anchors.hero && character.anchors.hero.imageUrl));
+    if (!hasHero && portraitLockUrl && deltas.pose && deltas.pose.enabled && /full/i.test(deltas.pose.camera || "")) {
+      codes.push("PORTRAIT_ONLY_FULLBODY");
+      if (refs[0]) refs[0].label = "Face & Upper-Body Identity Reference";
+      warnings.push("Chỉ có ảnh Portrait; phần thân sẽ dựng từ Body Silhouette trong hồ sơ.");
+    }
+
+    var effectiveArtDirection = artDirection;
+    if (locks.lockStyle && deltas.artDirection && deltas.artDirection.enabled) {
+      codes.push("LOCK_STYLE_VS_AD");
+      warnings.push("Lock Original Art Style đang bật — đã bỏ qua Art Direction Override.");
+      effectiveArtDirection = null;
+    }
+    if (locks.lockHair && deltas.expressionHair && deltas.expressionHair.enabled && str(deltas.expressionHair.hairOverride)) {
+      codes.push("LOCK_HAIR_VS_HAIR_DELTA");
+      warnings.push("Lock Hair đang bật nhưng bạn có nhập thay đổi tóc; ưu tiên giữ tóc gốc trừ khi tắt Lock Hair.");
+    }
+    if (deltas.sceneLighting && deltas.sceneLighting.enabled && deltas.sceneLighting.noBg && str(deltas.sceneLighting.scene)) {
+      codes.push("NO_BG_VS_SCENE");
+      warnings.push("No BG đang bật — mô tả bối cảnh sẽ bị bỏ qua.");
+    }
+
+    var hasAnyDelta = Object.keys(deltas).some(function (k) { return deltas[k] && deltas[k].enabled; });
+    if (!hasAnyDelta) {
+      codes.push("NO_DELTA_SELECTED");
+      warnings.push("Chưa bật thay đổi (Delta) nào. Hãy chọn ít nhất 1 mục cần chỉnh sửa.");
+    }
+
+    return { compileMode: compileMode, refs: refs, warnings: warnings, codes: codes, effectiveArtDirection: effectiveArtDirection };
+  }
+
+  function compileStudioPrompt(opts) {
+    var o = opts || {};
+    var plan = o.plan;
+    var character = o.character || {};
+    var anchorOpts = o.anchorOpts || {};
+    var modifyDraft = o.modifyDraft || {};
+    var registry = o.registry || {};
+    var compileMode = plan.compileMode;
+    var refs = plan.refs || [];
+    var refBlock = refs.length
+      ? "REFERENCE IMAGE ROLES:\n" + refs.map(function (r) { return "- Image " + r.slot + ": " + r.label + " (" + r.role + ")."; }).join("\n")
+      : "";
+    var adBlock = plan.effectiveArtDirection ? compileArtDirectionBlock(plan.effectiveArtDirection, registry) : "";
+
+    if (compileMode === "portrait") {
+      var framing = anchorOpts.framing || "Bust-Up Portrait";
+      var lighting = anchorOpts.lighting || "Clean neutral studio softbox lighting, accurate skin and hair tones";
+      var expression = anchorOpts.expression || "Calm neutral expression, looking toward camera";
+      var traits = [character.hair, character.eyesFace || character.eyes, character.fixedTraits || character.vibe].filter(Boolean).join(", ");
+      return [
+        refBlock,
+        "TASK: Generate a canonical character portrait (" + framing + ") to establish face identity.",
+        "CHARACTER IDENTITY: " + (character.name || "Character") + ", " + (character.age || "adult") + (traits ? ", " + traits : "") + ".",
+        "COMPOSITION & LIGHTING: " + framing + ", " + expression + ", " + lighting + ", plain uncluttered neutral backdrop, zero occluding props.",
+        adBlock,
+      ].filter(Boolean).join("\n\n");
+    }
+
+    if (compileMode === "hero") {
+      var shot = anchorOpts.shot || "Full-Body Heroic Stance";
+      var outfitText = anchorOpts.signatureOutfitText || character.signatureOutfit || "signature character attire";
+      return [
+        refBlock,
+        "TASK: Generate a canonical full-body hero character sheet (" + shot + ").",
+        "IDENTITY LOCK: Preserve the exact face, eyes, hair, and facial structure from Image 1.",
+        "BODY & SIGNATURE OUTFIT: Silhouette: " + (character.bodySilhouette || character.silhouette || "balanced proportions") + "; Fixed traits: " + (character.fixedTraits || character.vibe || "none") + "; Wearing: " + outfitText + ".",
+        "COMPOSITION: Clear full-body silhouette from head to toe, grounded natural hero stance, clean studio backdrop for future reference.",
+        adBlock,
+      ].filter(Boolean).join("\n\n");
+    }
+
+    // Modify mode
+    var locks = modifyDraft.locks || {};
+    var deltas = modifyDraft.deltas || {};
+    var preserveList = [];
+    if (locks.lockFace) preserveList.push("exact facial structure, eyes, nose, lips, and age");
+    if (locks.lockHair) preserveList.push("exact hair color, length, and hairstyle");
+    if (locks.lockBody) preserveList.push("exact body proportions and silhouette (" + (character.bodySilhouette || character.silhouette || "from reference") + ")");
+    if (locks.lockTraits) preserveList.push("distinctive fixed traits (" + (character.fixedTraits || character.vibe || "visible marks and signature details") + ")");
+    if (locks.lockStyle) preserveList.push("exact original art style, brushwork, linework, and color palette");
+
+    var deltaLines = [];
+    if (deltas.outfit && deltas.outfit.enabled) {
+      var oSlot = refs.find(function (r) { return r.role === "OUTFIT_TARGET"; });
+      deltaLines.push("- OUTFIT: Replace outfit with " + (oSlot ? "the exact garments shown in Image " + oSlot.slot : (deltas.outfit.text || "requested outfit")) + ".");
+    } else {
+      preserveList.push("original outfit");
+    }
+    if (deltas.pose && deltas.pose.enabled) {
+      var pSlot = refs.find(function (r) { return r.role === "POSE_TARGET"; });
+      deltaLines.push("- POSE & CAMERA: Change pose to " + (pSlot ? "match Image " + pSlot.slot : "the requested stance") + (deltas.pose.camera ? ", framing: " + deltas.pose.camera : "") + ".");
+    }
+    if (deltas.expressionHair && deltas.expressionHair.enabled) {
+      var parts = [];
+      if (deltas.expressionHair.expression) parts.push("expression: " + deltas.expressionHair.expression);
+      if (!locks.lockHair && deltas.expressionHair.hairOverride) parts.push("hair modification: " + deltas.expressionHair.hairOverride);
+      if (parts.length) deltaLines.push("- EXPRESSION/HAIR: Update " + parts.join("; ") + ".");
+    }
+    if (deltas.actionProps && deltas.actionProps.enabled) {
+      deltaLines.push("- ACTION & PROPS: " + (deltas.actionProps.action || "") + (deltas.actionProps.props ? " | Props: " + deltas.actionProps.props : "") + ".");
+    }
+    if (deltas.sceneLighting && deltas.sceneLighting.enabled) {
+      var env = deltas.sceneLighting.noBg
+        ? "isolated character on a clean solid neutral background (no background clutter)"
+        : (deltas.sceneLighting.scene || "updated environment") + (deltas.sceneLighting.lighting ? ", lighting: " + deltas.sceneLighting.lighting : "");
+      deltaLines.push("- SCENE & LIGHTING: " + env + ".");
+    }
+
+    return [
+      refBlock,
+      "TASK: Modify the existing character from Image 1 while strictly preserving their identity.",
+      "IDENTITY PRESERVATION (DO NOT CHANGE): Keep " + preserveList.join(", ") + " consistent with Image 1" + (refs.some(function (r) { return r.role === "FACE_LOCK"; }) ? " and Image 2" : "") + ".",
+      "REQUESTED MODIFICATIONS (APPLY ONLY THESE CHANGES):\n" + (deltaLines.join("\n") || "- (No changes enabled)"),
+      !locks.lockStyle && deltas.artDirection && deltas.artDirection.enabled ? adBlock : "",
+    ].filter(Boolean).join("\n\n");
+  }
+
+  function applyArtisticRefinement(basePrompt, context) {
+    var refiner = (typeof globalThis !== "undefined" && globalThis.LeonardoArtisticRefiner) || null;
+    if (!refiner && typeof require === "function") {
+      try { refiner = require("./artistic-intent-refiner.js"); } catch (_e) { refiner = null; }
+    }
+    if (!refiner) {
+      return { refined: false, blocked: false, prompt: basePrompt, classification: null, compatibility: null };
+    }
+    var ctx = context || {};
+    return refiner.refineArtisticPrompt({
+      basePrompt: basePrompt,
+      character: ctx.character || {},
+      outfitText: ctx.outfitText || "",
+      actionText: ctx.actionText || "",
+      sceneText: ctx.sceneText || "",
+      artisticIntentOverride: ctx.artisticIntent || "auto",
+      provider: ctx.provider || "chatgpt",
+      isRealPerson: Boolean(ctx.isRealPerson),
+    });
+  }
+
   return {
     compile: compile,
     readiness: readiness,
+    resolveDirectorPlan: resolveDirectorPlan,
+    compileStudioPrompt: compileStudioPrompt,
+    compileArtDirectionBlock: compileArtDirectionBlock,
+    applyArtisticRefinement: applyArtisticRefinement,
     buildDirectorMessages: buildDirectorMessages,
     parseDirectorReply: parseDirectorReply,
     ensureReferenceBlock: ensureReferenceBlock,
