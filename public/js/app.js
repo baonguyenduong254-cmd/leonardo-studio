@@ -333,6 +333,8 @@
   var lastGeneratedUrl = "";
   var lastDiagnostics = null;
   var saveTimer = null;
+  var persistSeq = 0;
+  var manualPromptOverride = false;
   var lang = localStorage.getItem("leonardo_lang") || "en";
   var theme = localStorage.getItem("leonardo_theme") || "dark";
   var isElectron = navigator.userAgent.indexOf("Electron") !== -1;
@@ -449,6 +451,8 @@
     return activeCharId ? state.characters.find(function (c) { return c.id === activeCharId; }) || null : null;
   }
 
+  var DEFAULT_ADULT_AGE = "24-year-old adult";
+
   function readIdentityForm() {
     var name = ($("id-name") && $("id-name").value.trim()) || "";
     var age = ($("id-age") && $("id-age").value.trim()) || "";
@@ -458,12 +462,13 @@
     var vibe = ($("id-vibe") && $("id-vibe").value.trim()) || "";
     var sigOutfit = ($("id-signature-outfit") && $("id-signature-outfit").value.trim()) || "";
     var saved = getCurrentVaultCharacter();
-    var hasAny = Boolean(name || age || hair || eyes || silhouette || vibe || sigOutfit || activeFaceRef);
+    var hasCustomAge = Boolean(age && age !== DEFAULT_ADULT_AGE);
+    var hasAny = Boolean(name || hasCustomAge || hair || eyes || silhouette || vibe || sigOutfit || activeFaceRef);
     if (!hasAny) return null;
     return {
       id: activeCharId || "char-draft",
       name: name || (activeFaceRef && activeFaceRef.name) || "Character",
-      age: age,
+      age: age || DEFAULT_ADULT_AGE,
       hair: hair,
       eyes: eyes,
       eyesFace: eyes,
@@ -486,7 +491,7 @@
     if (!ch) return;
     activeCharId = ch.id || null;
     $("id-name").value = ch.name || "";
-    $("id-age").value = ch.age || "";
+    $("id-age").value = ch.age || DEFAULT_ADULT_AGE;
     $("id-hair").value = ch.hair || "";
     $("id-eyes").value = ch.eyesFace || ch.eyes || "";
     $("id-silhouette").value = ch.bodySilhouette || ch.silhouette || "";
@@ -502,9 +507,10 @@
 
   function clearIdentityForm() {
     activeCharId = null;
-    ["id-name", "id-age", "id-hair", "id-eyes", "id-silhouette", "id-vibe", "id-signature-outfit"].forEach(function (id) {
+    ["id-name", "id-hair", "id-eyes", "id-silhouette", "id-vibe", "id-signature-outfit"].forEach(function (id) {
       if ($(id)) $(id).value = "";
     });
+    if ($("id-age")) $("id-age").value = DEFAULT_ADULT_AGE;
     activeFaceRef = null;
     renderSavedCharChips();
     renderAnchorLab();
@@ -1044,8 +1050,25 @@
     });
   }
 
-  function runCreateDirector() {
+  function syncArtStateFromDom() {
+    var ad = state.settings.artDirection;
+    if ($("select-style") && $("select-style").value) ad.style = $("select-style").value;
+    if ($("select-medium") && $("select-medium").value) ad.medium = $("select-medium").value;
+    if ($("select-linework") && $("select-linework").value) ad.linework = $("select-linework").value;
+    if ($("select-shading") && $("select-shading").value) ad.shading = $("select-shading").value;
+    if ($("select-color-grade") && $("select-color-grade").value) ad.colorGrade = $("select-color-grade").value;
+    if ($("select-lighting") && $("select-lighting").value) ad.lighting = $("select-lighting").value;
+    if ($("select-camera") && $("select-camera").value) ad.camera = $("select-camera").value;
+    if ($("artistic-intent-select") && $("artistic-intent-select").value) ad.artisticIntent = $("artistic-intent-select").value;
+    if ($("toggle-nobg")) ad.noBg = Boolean($("toggle-nobg").checked);
+    if ($("range-grade-strength")) ad.gradeStrength = Number($("range-grade-strength").value || 50);
+  }
+
+  function runCreateDirector(opts) {
     if (!registry || !window.Director) return;
+    var preserve = Boolean(opts && opts.preserveOverride);
+    if (!preserve) manualPromptOverride = false;
+    syncArtStateFromDom();
     var mq = {
       character: readIdentityForm(),
       pose: activePose,
@@ -1059,13 +1082,19 @@
     var intent = $("input-intent") ? $("input-intent").value : "";
     var engine = $("select-engine") ? $("select-engine").value : "local";
     var compiled = window.Director.compile(mq, intent, registry, { engine: engine === "chat" ? "chat" : "local" });
+    var ageFallback = ($("id-age") && $("id-age").value.trim()) || DEFAULT_ADULT_AGE;
+    var existingOverride = preserve && manualPromptOverride && $("prompt-preview") ? $("prompt-preview").value : null;
     applyAndRenderFinalPrompt(compiled.prompt, compiled.references, compiled.notes, {
       mannequin: mq,
-      character: mq.character || {},
+      character: mq.character || { age: ageFallback },
       outfitText: (mq.outfit && (mq.outfit.description || mq.outfit.name)) || (mq.character && mq.character.signatureOutfit) || "",
       actionText: intent,
       sceneText: mq.scene,
     });
+    if (existingOverride && !lastCompiled.blocked) {
+      lastCompiled.prompt = existingOverride;
+      if ($("prompt-preview")) $("prompt-preview").value = existingOverride;
+    }
   }
 
   // --- Modify Studio Logic ---
@@ -1372,9 +1401,20 @@
   }
 
   function sendToActiveAgent() {
-    if (lastCompiled.blocked) return;
+    if (lastCompiled.blocked) {
+      showToast(lang === "vi" ? "Prompt đang bị chặn bởi quy tắc an toàn." : "Prompt is blocked by safety rules.");
+      return;
+    }
     var promptText = ($("prompt-preview") && $("prompt-preview").value.trim()) || "";
-    if (!promptText) return;
+    if (!promptText) {
+      if (studioMode === "modify") runModifyDirector();
+      else runCreateDirector();
+      promptText = ($("prompt-preview") && $("prompt-preview").value.trim()) || "";
+    }
+    if (!promptText) {
+      showToast(lang === "vi" ? "Chưa có prompt để gửi. Hãy chọn nhân vật, pose hoặc trang phục trước." : "No prompt ready to send yet.");
+      return;
+    }
     var includeUrls = Boolean($("toggle-include-urls") && $("toggle-include-urls").checked);
     var attachImages = Boolean($("toggle-attach-images") && $("toggle-attach-images").checked);
     var payload = window.Director.buildSendText(promptText, lastCompiled.references, includeUrls);
@@ -1410,7 +1450,7 @@
     activeDockTab = tab === "chat" ? "chat" : "generate";
     document.querySelectorAll("[data-dock-tab]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-dock-tab") === activeDockTab); });
     document.querySelectorAll(".dock-panel").forEach(function (p) { p.classList.toggle("active", p.id === "dock-panel-" + activeDockTab); });
-    if (studioMode === "modify") runModifyDirector(); else runCreateDirector();
+    if (studioMode === "modify") runModifyDirector(); else runCreateDirector({ preserveOverride: true });
   }
 
   function switchGenProvider(provider) {
@@ -1570,9 +1610,16 @@
 
   function schedulePersist() { clearTimeout(saveTimer); saveTimer = setTimeout(persistState, 250); }
   function persistState() {
+    var seq = ++persistSeq;
+    syncArtStateFromDom();
     return fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state) })
       .then(function (r) { return r.json(); })
-      .then(function (res) { if (res && res.state) state = res.state; });
+      .then(function (res) {
+        if (seq === persistSeq && res && res.state && res.state.characters) {
+          state.characters = res.state.characters;
+          state.history = res.state.history || state.history;
+        }
+      });
   }
 
   function loadLlmConfig() {
@@ -1741,6 +1788,9 @@
 
     // Director & Dock Events
     $("btn-direct").addEventListener("click", function () { if (studioMode === "modify") runModifyDirector(); else runCreateDirector(); });
+    if ($("prompt-preview")) {
+      $("prompt-preview").addEventListener("input", function () { manualPromptOverride = true; });
+    }
     $("btn-copy-prompt").addEventListener("click", function () { navigator.clipboard.writeText($("prompt-preview").value); showToast((BASE_I18N[lang] || BASE_I18N.en).copied); });
     $("btn-save-history").addEventListener("click", function () {
       state.history.unshift({ id: "hist-" + Date.now(), title: studioMode.toUpperCase(), prompt: $("prompt-preview").value, createdAt: new Date().toLocaleTimeString() });
@@ -1773,7 +1823,10 @@
           qualityTier: tier,
           artisticIntent: intentSel,
         });
-        if ($("prompt-preview")) $("prompt-preview").value = out.positivePrompt;
+        if ($("prompt-preview")) {
+          $("prompt-preview").value = out.positivePrompt;
+          manualPromptOverride = true;
+        }
         if ($("gen-neg")) $("gen-neg").value = out.negativePrompt || "";
         if ($("transpile-token-badge")) {
           $("transpile-token-badge").textContent = out.tokenEstimate + " / 75 tokens · " + out.clipChunks + (out.clipChunks === 1 ? " chunk" : " chunks");
