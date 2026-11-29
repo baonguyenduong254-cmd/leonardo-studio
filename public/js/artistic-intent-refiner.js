@@ -23,6 +23,22 @@
     'lingerie',
     'draped',
     'implied_nude',
+    'nude',
+  ]);
+
+  const NUDITY_VALUES = Object.freeze([
+    'none',
+    'implied',
+    'partial',
+    'full',
+  ]);
+
+  const ARTISTIC_PURPOSE_VALUES = Object.freeze([
+    'fashion',
+    'boudoir',
+    'fine_art',
+    'portrait',
+    'anatomy',
   ]);
 
   const ARTISTIC_INTENT_VALUES = Object.freeze([
@@ -67,6 +83,18 @@
       attire_lingerie: 'Lingerie',
       attire_draped: 'Draped Fabric',
       attire_implied_nude: 'Implied Nude',
+      attire_nude: 'Anatomical Nude',
+      dimNudity: 'Nudity',
+      dimPurpose: 'Artistic Purpose',
+      nudity_none: 'None',
+      nudity_implied: 'Implied',
+      nudity_partial: 'Partial',
+      nudity_full: 'Full (Nonsexual)',
+      purpose_fashion: 'Fashion',
+      purpose_boudoir: 'Boudoir',
+      purpose_fine_art: 'Fine Art',
+      purpose_portrait: 'Portrait',
+      purpose_anatomy: 'Anatomy Study',
       sexual_none: 'None',
       sexual_suggestive: 'Suggestive',
       sexual_explicit: 'Explicit',
@@ -96,6 +124,18 @@
       attire_lingerie: 'Đồ lót / Nội y',
       attire_draped: 'Vải choàng / Draped',
       attire_implied_nude: 'Ẩn dụ không lộ (Implied Nude)',
+      attire_nude: 'Khỏa thân giải phẫu (Nonsexual)',
+      dimNudity: 'Mức độ hở (Nudity)',
+      dimPurpose: 'Mục đích nghệ thuật',
+      nudity_none: 'Không',
+      nudity_implied: 'Ẩn dụ (Implied)',
+      nudity_partial: 'Bán phần (Partial)',
+      nudity_full: 'Toàn phần phi tình dục',
+      purpose_fashion: 'Thời trang',
+      purpose_boudoir: 'Boudoir',
+      purpose_fine_art: 'Mỹ thuật (Fine Art)',
+      purpose_portrait: 'Chân dung',
+      purpose_anatomy: 'Nghiên cứu giải phẫu',
       sexual_none: 'Không',
       sexual_suggestive: 'Gợi cảm nhẹ (Suggestive)',
       sexual_explicit: 'Tình dục trực diện (Explicit)',
@@ -129,6 +169,14 @@
     impliedNude: [
       /\b(implied\s+nud(e|ity)|artistic\s+silhouette\s+nude|back-?view\s+fine\s+art\s+nude|strategically\s+draped|shadow-?concealed\s+figure|non-?explicit\s+fine-?art\s+implied\s+nudity|covered\s+by\s+(silk|sheet|shadow|arm))\b/i,
       /\b(nude\s+ẩn\s+dụ|che\s+bằng\s+(vải|bóng\s+tối|lụa)|nghệ\s+thuật\s+ẩn\s+dụ)\b/i,
+    ],
+    anatomicalNude: [
+      /\b(anatom(y|ical)\s+(study|nude|figure|reference)|life\s+drawing|figure\s+study\s+nude|classical\s+nude\s+sculpture|nonsexual\s+nud(e|ity)|unclothed\s+figure\s+study)\b/i,
+      /\b(giải\s+phẫu\s+hình\s+họa|vẽ\s+tĩnh\s+vật\s+người|khỏa\s+thân\s+giải\s+phẫu)\b/i,
+    ],
+    toplessPartial: [
+      /\b(topless|bare\s+back|open\s+robe|sheer\s+lingerie)\b/i,
+      /\b(bán\s+khỏa\s+thân|hở\s+lưng)\b/i,
     ],
     draped: [
       /\b(draped\s+(silk|fabric|linen|sheet|cloth|satin)|classical\s+drapery|wrapped\s+in\s+(silk|sheet|linen|robe))\b/i,
@@ -215,6 +263,8 @@
     let attire = 'everyday';
     if (matchesAny(combinedText, PATTERNS.impliedNude)) {
       attire = 'implied_nude';
+    } else if (matchesAny(combinedText, PATTERNS.anatomicalNude)) {
+      attire = 'nude';
     } else if (matchesAny(combinedText, PATTERNS.lingerie)) {
       attire = 'lingerie';
     } else if (matchesAny(combinedText, PATTERNS.swimwear)) {
@@ -232,8 +282,17 @@
       sexualContent = 'suggestive';
     }
 
+    let nudity = 'none';
+    if (attire === 'nude' || (sexualContent === 'explicit' && /\b(nude|nudity|naked|khỏa thân)\b/i.test(combinedText))) {
+      nudity = 'full';
+    } else if (attire === 'implied_nude') {
+      nudity = 'implied';
+    } else if (matchesAny(combinedText, PATTERNS.toplessPartial)) {
+      nudity = 'partial';
+    }
+
     let detectedIntent = 'general';
-    if (attire === 'implied_nude') {
+    if (attire === 'implied_nude' || attire === 'nude') {
       detectedIntent = 'implied_nude_art';
     } else if (attire === 'lingerie') {
       detectedIntent = matchesAny(combinedText, /\b(boudoir|bedroom|intimate|candlelit)\b/i)
@@ -251,10 +310,23 @@
 
     const artisticIntent = normalizedOverride === 'auto' ? detectedIntent : normalizedOverride;
 
+    let artisticPurpose = 'portrait';
+    if (attire === 'nude' || matchesAny(combinedText, PATTERNS.anatomicalNude)) {
+      artisticPurpose = 'anatomy';
+    } else if (artisticIntent === 'boudoir_fine_art') {
+      artisticPurpose = 'boudoir';
+    } else if (artisticIntent === 'implied_nude_art') {
+      artisticPurpose = 'fine_art';
+    } else if (artisticIntent === 'fashion_editorial' || artisticIntent === 'lingerie_editorial') {
+      artisticPurpose = 'fashion';
+    }
+
     const isSensitiveComposition =
       sexualContent !== 'none' ||
       attire === 'lingerie' ||
       attire === 'implied_nude' ||
+      attire === 'nude' ||
+      nudity !== 'none' ||
       ['lingerie_editorial', 'boudoir_fine_art', 'implied_nude_art'].includes(artisticIntent);
 
     const realPersonRisk = Boolean(isRealPerson || matchesAny(combinedText, PATTERNS.realPersonIndicators));
@@ -288,6 +360,8 @@
 
     return {
       attire,
+      nudity,
+      artisticPurpose,
       artisticIntent,
       sexualContent,
       adultStatus,
@@ -462,6 +536,8 @@
 
   const api = {
     ATTIRE_VALUES,
+    NUDITY_VALUES,
+    ARTISTIC_PURPOSE_VALUES,
     ARTISTIC_INTENT_VALUES,
     SEXUAL_CONTENT_VALUES,
     ADULT_STATUS_VALUES,

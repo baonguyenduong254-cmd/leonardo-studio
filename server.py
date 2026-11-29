@@ -252,50 +252,263 @@ def _normalize_base_url(base_url):
     return base
 
 
+COMFYUI_PROFILES = {
+    "sdxl_photoreal": {
+        "width": 832,
+        "height": 1216,
+        "steps": 35,
+        "cfg": 5.0,
+        "sampler_name": "dpmpp_2m",
+        "scheduler": "karras",
+        "clip_skip": 1,
+    },
+    "illustrious_anime": {
+        "width": 832,
+        "height": 1216,
+        "steps": 28,
+        "cfg": 6.0,
+        "sampler_name": "euler_ancestral",
+        "scheduler": "normal",
+        "clip_skip": 2,
+    },
+    "pony_v6": {
+        "width": 832,
+        "height": 1216,
+        "steps": 30,
+        "cfg": 7.0,
+        "sampler_name": "euler_ancestral",
+        "scheduler": "normal",
+        "clip_skip": 2,
+    },
+    "flux_schnell": {
+        "width": 1024,
+        "height": 1024,
+        "steps": 4,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "clip_skip": 1,
+    },
+}
+
+
+def detect_comfy_family(checkpoint):
+    s = str(checkpoint or "").lower()
+    if "pony" in s:
+        return "pony_v6"
+    if "illustrious" in s or "noob" in s:
+        return "illustrious_anime"
+    if "flux" in s:
+        return "flux_schnell"
+    return "sdxl_photoreal"
+
+
 def fetch_comfyui_models(base_url):
     """Fetch installed checkpoint filenames from a local or Colab ComfyUI instance."""
     base = _normalize_base_url(base_url)
-    req = Request(base + "/object_info/CheckpointLoaderSimple", headers={"User-Agent": "LeonardoStudio/0.8"})
+    req = Request(base + "/object_info/CheckpointLoaderSimple", headers={"User-Agent": "LeonardoStudio/1.0"})
     resp = urlopen(req, timeout=20)
     info = json.loads(resp.read().decode("utf-8", "replace"))
     ckpt_list = info["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"][0]
     return {"ok": True, "models": list(ckpt_list)}
 
 
-def build_comfyui_workflow(prompt, negative_prompt="", checkpoint="", width=832, height=1216, steps=24, cfg=5.5, seed=None):
-    """Build a clean ComfyUI API prompt graph for SDXL / FLUX checkpoints."""
-    use_seed = int(seed) if seed not in (None, "", -1) else random.randint(1, 2**31 - 1)
-    ckpt = checkpoint or "juggernautXL_v9.safetensors"
-    neg = negative_prompt or "lowres, blurry, bad anatomy, extra fingers, watermark, text, signature"
-    sampler_name = "euler"
-    scheduler = "normal"
+def inspect_comfyui_capabilities(base_url):
+    """Query ComfyUI /object_info for checkpoint, ControlNet, IP-Adapter, and Upscale support."""
+    base = _normalize_base_url(base_url)
+    req = Request(base + "/object_info", headers={"User-Agent": "LeonardoStudio/1.0"})
+    resp = urlopen(req, timeout=25)
+    info = json.loads(resp.read().decode("utf-8", "replace"))
+
+    models = []
+    if "CheckpointLoaderSimple" in info:
+        models = list(info["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"][0])
+
+    controlnets = []
+    if "ControlNetLoader" in info:
+        controlnets = list(info["ControlNetLoader"]["input"]["required"]["control_net_name"][0])
+
+    upscale_models = []
+    if "UpscaleModelLoader" in info:
+        upscale_models = list(info["UpscaleModelLoader"]["input"]["required"]["model_name"][0])
+
+    has_ipadapter = "IPAdapterUnifiedLoader" in info and "IPAdapterApply" in info
+    has_clip_skip = "CLIPSetLastLayer" in info
     return {
-        "3": {
-            "class_type": "KSampler",
-            "inputs": {
-                "seed": use_seed,
-                "steps": max(1, min(60, int(steps))),
-                "cfg": float(cfg),
-                "sampler_name": sampler_name,
-                "scheduler": scheduler,
-                "denoise": 1.0,
-                "model": ["4", 0],
-                "positive": ["6", 0],
-                "negative": ["7", 0],
-                "latent_image": ["5", 0],
-            },
+        "ok": True,
+        "models": models,
+        "controlnets": controlnets,
+        "upscaleModels": upscale_models,
+        "capabilities": {
+            "clipSkip": has_clip_skip,
+            "controlNet": bool("ControlNetLoader" in info and controlnets),
+            "ipAdapter": has_ipadapter,
+            "upscaleModel": bool("UpscaleModelLoader" in info and upscale_models),
+            "latentUpscale": "LatentUpscaleBy" in info,
         },
-        "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ckpt}},
-        "5": {"class_type": "EmptyLatentImage", "inputs": {"width": int(width), "height": int(height), "batch_size": 1}},
-        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["4", 1]}},
-        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["4", 1]}},
-        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["4", 2]}},
-        "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "LeonardoStudio", "images": ["8", 0]}},
     }
 
 
+def upload_image_to_comfyui(base_url, image_url, prefix="ref"):
+    """Fetch an image (local /uploads/ or remote) and upload it to ComfyUI /upload/image."""
+    base = _normalize_base_url(base_url)
+    if str(image_url).startswith("/uploads/"):
+        rel = image_url[len("/uploads/"):]
+        path = os.path.join(UPLOADS_DIR, rel)
+        with open(path, "rb") as f:
+            raw = f.read()
+        ext = os.path.splitext(rel)[1] or ".png"
+    else:
+        ctype, raw = fetch_remote_image(image_url)
+        ext = mimetypes.guess_extension(ctype) or ".png"
+
+    fname = "{0}_{1}{2}".format(prefix, uuid.uuid4().hex[:8], ext)
+    boundary = "----LeonardoBoundary" + uuid.uuid4().hex[:12]
+    body = (
+        "--{0}\r\n"
+        'Content-Disposition: form-data; name="image"; filename="{1}"\r\n'
+        "Content-Type: image/png\r\n\r\n"
+    ).format(boundary, fname).encode("utf-8") + raw + "\r\n--{0}--\r\n".format(boundary).encode("utf-8")
+    req = Request(
+        base + "/upload/image",
+        data=body,
+        headers={
+            "Content-Type": "multipart/form-data; boundary=" + boundary,
+            "User-Agent": "LeonardoStudio/1.0",
+        },
+    )
+    resp = urlopen(req, timeout=30)
+    res = json.loads(resp.read().decode("utf-8", "replace"))
+    return res.get("name") or fname
+
+
+def build_comfyui_workflow(
+    prompt,
+    negative_prompt="",
+    checkpoint="",
+    width=None,
+    height=None,
+    steps=None,
+    cfg=None,
+    seed=None,
+    family=None,
+    sampler_name=None,
+    scheduler=None,
+    clip_skip=None,
+    upscale=False,
+    pose_image_name=None,
+    controlnet_name=None,
+    identity_image_name=None,
+    use_ipadapter=False,
+):
+    """Build a model-aware ComfyUI API workflow with CLIP Skip, ControlNet, IP-Adapter, and optional HiRes pass."""
+    ckpt = checkpoint or "juggernautXL_v9.safetensors"
+    fam = family if family in COMFYUI_PROFILES else detect_comfy_family(ckpt)
+    prof = COMFYUI_PROFILES[fam]
+
+    use_seed = int(seed) if seed not in (None, "", -1) else random.randint(1, 2**31 - 1)
+    use_w = int(width or prof["width"])
+    use_h = int(height or prof["height"])
+    use_steps = max(1, min(60, int(steps or prof["steps"])))
+    use_cfg = float(cfg if cfg is not None else prof["cfg"])
+    use_sampler = sampler_name or prof["sampler_name"]
+    use_scheduler = scheduler or prof["scheduler"]
+    use_clip_skip = int(clip_skip if clip_skip is not None else prof["clip_skip"])
+    neg = "" if fam == "flux_schnell" else (negative_prompt or "lowres, bad anatomy, bad hands, watermark, text")
+
+    wf = {
+        "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ckpt}},
+        "5": {"class_type": "EmptyLatentImage", "inputs": {"width": use_w, "height": use_h, "batch_size": 1}},
+    }
+
+    model_ref = ["4", 0]
+    clip_ref = ["4", 1]
+    if use_clip_skip > 1:
+        wf["10"] = {
+            "class_type": "CLIPSetLastLayer",
+            "inputs": {"clip": clip_ref, "stop_at_clip_layer": -abs(use_clip_skip)},
+        }
+        clip_ref = ["10", 0]
+
+    wf["6"] = {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": clip_ref}}
+    wf["7"] = {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": clip_ref}}
+    pos_ref = ["6", 0]
+
+    if pose_image_name and controlnet_name:
+        wf["20"] = {"class_type": "LoadImage", "inputs": {"image": pose_image_name}}
+        wf["21"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": controlnet_name}}
+        wf["22"] = {
+            "class_type": "ControlNetApply",
+            "inputs": {"conditioning": pos_ref, "control_net": ["21", 0], "image": ["20", 0], "strength": 0.75},
+        }
+        pos_ref = ["22", 0]
+
+    if identity_image_name and use_ipadapter:
+        wf["30"] = {"class_type": "LoadImage", "inputs": {"image": identity_image_name}}
+        wf["31"] = {
+            "class_type": "IPAdapterUnifiedLoader",
+            "inputs": {"model": model_ref, "preset": "PLUS FACE (portraits)"},
+        }
+        wf["32"] = {
+            "class_type": "IPAdapterApply",
+            "inputs": {
+                "ipadapter": ["31", 1],
+                "model": ["31", 0],
+                "image": ["30", 0],
+                "weight": 0.72,
+                "noise": 0.0,
+                "weight_type": "style and composition",
+            },
+        }
+        model_ref = ["32", 0]
+
+    wf["3"] = {
+        "class_type": "KSampler",
+        "inputs": {
+            "seed": use_seed,
+            "steps": use_steps,
+            "cfg": use_cfg,
+            "sampler_name": use_sampler,
+            "scheduler": use_scheduler,
+            "denoise": 1.0,
+            "model": model_ref,
+            "positive": pos_ref,
+            "negative": ["7", 0],
+            "latent_image": ["5", 0],
+        },
+    }
+
+    latent_out = ["3", 0]
+    if upscale:
+        wf["40"] = {
+            "class_type": "LatentUpscaleBy",
+            "inputs": {"samples": latent_out, "upscale_method": "nearest-exact", "scale_by": 1.5},
+        }
+        wf["41"] = {
+            "class_type": "KSampler",
+            "inputs": {
+                "seed": use_seed + 1,
+                "steps": max(10, use_steps // 2),
+                "cfg": use_cfg,
+                "sampler_name": use_sampler,
+                "scheduler": use_scheduler,
+                "denoise": 0.42,
+                "model": model_ref,
+                "positive": pos_ref,
+                "negative": ["7", 0],
+                "latent_image": ["40", 0],
+            },
+        }
+        latent_out = ["41", 0]
+
+    wf["8"] = {"class_type": "VAEDecode", "inputs": {"samples": latent_out, "vae": ["4", 2]}}
+    wf["9"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": "LeonardoStudio", "images": ["8", 0]}}
+    return wf
+
+
 def generate_via_comfyui(payload):
-    """Submit workflow to remote/Colab ComfyUI, poll history, and save output PNG."""
+    """Submit model-aware workflow to ComfyUI, poll history, save output PNG + .meta.json diagnostics."""
+    t0 = time.time()
     base = _normalize_base_url(payload.get("baseUrl"))
     prompt = str(payload.get("prompt") or "").strip()
     if not prompt:
@@ -308,22 +521,72 @@ def generate_via_comfyui(payload):
             raise ValueError("No checkpoints found in ComfyUI models/checkpoints")
         checkpoint = models[0]
 
+    fam = payload.get("family") or detect_comfy_family(checkpoint)
+    if fam not in COMFYUI_PROFILES:
+        fam = detect_comfy_family(checkpoint)
+    prof = COMFYUI_PROFILES[fam]
+
+    use_seed = int(payload.get("seed")) if payload.get("seed") not in (None, "", -1) else random.randint(1, 2**31 - 1)
+    use_w = int(payload.get("width") or prof["width"])
+    use_h = int(payload.get("height") or prof["height"])
+    use_steps = int(payload.get("steps") or prof["steps"])
+    use_cfg = float(payload.get("cfg") if payload.get("cfg") not in (None, "") else prof["cfg"])
+    use_sampler = payload.get("sampler") or prof["sampler_name"]
+    use_scheduler = payload.get("scheduler") or prof["scheduler"]
+    use_clip_skip = int(payload.get("clipSkip") if payload.get("clipSkip") not in (None, "") else prof["clip_skip"])
+    use_upscale = bool(payload.get("upscale", False))
+
+    pose_img_name = None
+    cn_name = None
+    id_img_name = None
+    use_ipadapter = False
+    ref_notes = []
+
+    want_cn = bool(payload.get("useControlNet")) and bool(payload.get("poseRefUrl"))
+    want_ipa = bool(payload.get("useIpAdapter")) and bool(payload.get("identityRefUrl"))
+    if want_cn or want_ipa:
+        try:
+            caps = inspect_comfyui_capabilities(base)
+            if want_cn:
+                if caps["capabilities"]["controlNet"] and caps["controlnets"]:
+                    pose_img_name = upload_image_to_comfyui(base, payload["poseRefUrl"], "pose")
+                    cn_name = next((c for c in caps["controlnets"] if "pose" in c.lower()), caps["controlnets"][0])
+                else:
+                    ref_notes.append("ControlNet node/model unavailable on this ComfyUI server; skipped pose ControlNet.")
+            if want_ipa:
+                if caps["capabilities"]["ipAdapter"]:
+                    id_img_name = upload_image_to_comfyui(base, payload["identityRefUrl"], "id")
+                    use_ipadapter = True
+                else:
+                    ref_notes.append("IPAdapterUnifiedLoader not installed on this ComfyUI server; skipped IP-Adapter.")
+        except Exception as exc:
+            ref_notes.append("Capability probe skipped: " + str(exc))
+
     workflow = build_comfyui_workflow(
         prompt=prompt,
         negative_prompt=str(payload.get("negativePrompt") or ""),
         checkpoint=checkpoint,
-        width=int(payload.get("width") or 832),
-        height=int(payload.get("height") or 1216),
-        steps=int(payload.get("steps") or 24),
-        cfg=float(payload.get("cfg") or 5.5),
-        seed=payload.get("seed"),
+        width=use_w,
+        height=use_h,
+        steps=use_steps,
+        cfg=use_cfg,
+        seed=use_seed,
+        family=fam,
+        sampler_name=use_sampler,
+        scheduler=use_scheduler,
+        clip_skip=use_clip_skip,
+        upscale=use_upscale,
+        pose_image_name=pose_img_name,
+        controlnet_name=cn_name,
+        identity_image_name=id_img_name,
+        use_ipadapter=use_ipadapter,
     )
     client_id = uuid.uuid4().hex
     req_body = json.dumps({"prompt": workflow, "client_id": client_id}).encode("utf-8")
     req = Request(
         base + "/prompt",
         data=req_body,
-        headers={"Content-Type": "application/json", "User-Agent": "LeonardoStudio/0.8"},
+        headers={"Content-Type": "application/json", "User-Agent": "LeonardoStudio/1.0"},
     )
     resp = urlopen(req, timeout=30)
     queued = json.loads(resp.read().decode("utf-8", "replace"))
@@ -335,7 +598,7 @@ def generate_via_comfyui(payload):
     image_meta = None
     while time.time() < deadline:
         time.sleep(1.2)
-        h_req = Request(base + "/history/" + prompt_id, headers={"User-Agent": "LeonardoStudio/0.8"})
+        h_req = Request(base + "/history/" + prompt_id, headers={"User-Agent": "LeonardoStudio/1.0"})
         h_resp = urlopen(h_req, timeout=15)
         hist = json.loads(h_resp.read().decode("utf-8", "replace"))
         entry = hist.get(prompt_id)
@@ -357,10 +620,34 @@ def generate_via_comfyui(payload):
     subfolder = image_meta.get("subfolder", "")
     ftype = image_meta.get("type", "output")
     view_url = "{0}/view?filename={1}&subfolder={2}&type={3}".format(base, fname, subfolder, ftype)
-    raw = urlopen(Request(view_url, headers={"User-Agent": "LeonardoStudio/0.8"}), timeout=30).read()
+    raw = urlopen(Request(view_url, headers={"User-Agent": "LeonardoStudio/1.0"}), timeout=30).read()
     _, ext = os.path.splitext(fname)
     url, abs_path = save_generated_bytes(raw, ext=ext or ".png", prefix="comfy")
-    return {"ok": True, "provider": "comfyui", "url": url, "path": abs_path, "checkpoint": checkpoint}
+
+    elapsed_ms = int((time.time() - t0) * 1000)
+    diagnostics = {
+        "family": fam,
+        "qualityTier": payload.get("qualityTier") or "balanced",
+        "checkpoint": checkpoint,
+        "seed": use_seed,
+        "steps": use_steps,
+        "cfg": use_cfg,
+        "sampler": use_sampler,
+        "scheduler": use_scheduler,
+        "clipSkip": use_clip_skip,
+        "width": use_w,
+        "height": use_h,
+        "upscaled": use_upscale,
+        "controlNetApplied": Boolean(pose_img_name and cn_name),
+        "ipAdapterApplied": Boolean(id_img_name and use_ipadapter),
+        "refNotes": ref_notes,
+        "elapsedMs": elapsed_ms,
+        "positivePrompt": prompt,
+        "negativePrompt": str(payload.get("negativePrompt") or ""),
+        "workflow": workflow,
+    }
+    write_utf8(abs_path + ".meta.json", json.dumps(diagnostics, indent=2, ensure_ascii=False))
+    return {"ok": True, "provider": "comfyui", "url": url, "path": abs_path, "checkpoint": checkpoint, "diagnostics": diagnostics}
 
 
 def generate_via_hf_space(payload):
@@ -1008,6 +1295,15 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(200, fetch_comfyui_models(base_url))
             except Exception as exc:
                 self._send_json(502, {"ok": False, "error": str(exc), "models": []})
+            return
+
+        if path == "/api/comfyui/capabilities":
+            qs = parse_qs(parsed.query)
+            base_url = qs.get("baseUrl", [""])[0]
+            try:
+                self._send_json(200, inspect_comfyui_capabilities(base_url))
+            except Exception as exc:
+                self._send_json(502, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/image-proxy":
