@@ -62,7 +62,8 @@ function createWindow() {
     height: 940,
     minWidth: 1120,
     minHeight: 740,
-    backgroundColor: "#202020",
+    backgroundColor: "#0b090a",
+    icon: path.join(__dirname, "..", "public", "assets", "leonardo-crest.png"),
     title: "Leonardo Studio",
     webPreferences: {
       contextIsolation: true,
@@ -75,8 +76,8 @@ function createWindow() {
     winOpts.backgroundMaterial = "mica";
     winOpts.titleBarStyle = "hidden";
     winOpts.titleBarOverlay = {
-      color: "#202020",
-      symbolColor: "#f3f3f3",
+      color: "#0b090a",
+      symbolColor: "#c9a24d",
       height: 38,
     };
   }

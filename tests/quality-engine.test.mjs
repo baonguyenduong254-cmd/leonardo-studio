@@ -58,3 +58,22 @@ test('Phase 3 & 4: Model-aware compilers isolate Pony/Illustrious/Juggernaut/FLU
   assert.equal(high.upscale, true);
   assert.equal(high.steps, 40);
 });
+
+test('Prompt Transpiler: Converts Vietnamese/English prose into model-native ComfyUI syntax', () => {
+  const viProse = 'cô gái tóc dài đen, đồ lót ren đen, ngồi trên giường, ánh sáng hoàng hôn';
+  const ponyOut = modelCompiler.translatePromptForModel(viProse, 'pony_v6', { artisticIntent: 'lingerie_editorial' });
+  assert.match(ponyOut.positivePrompt, /^score_9, score_8_up,.*rating_questionable/);
+  assert.match(ponyOut.positivePrompt, /black lace lingerie/);
+  assert.match(ponyOut.positivePrompt, /\bBREAK\b/);
+  assert.match(ponyOut.negativePrompt, /score_6/);
+  assert.ok(ponyOut.tokenEstimate > 10);
+  assert.ok(ponyOut.clipChunks >= 1);
+
+  const fluxOut = modelCompiler.translatePromptForModel(ponyOut.positivePrompt, 'flux_schnell');
+  assert.equal(fluxOut.negativePrompt, '');
+  assert.doesNotMatch(fluxOut.positivePrompt, /score_9|rating_questionable|\bBREAK\b|:\d+\.\d+\)/);
+
+  const sdxlOut = modelCompiler.translatePromptForModel(ponyOut.positivePrompt, 'sdxl_photoreal');
+  assert.doesNotMatch(sdxlOut.positivePrompt, /score_9|1girl|rating_questionable|\bBREAK\b/);
+  assert.match(sdxlOut.positivePrompt, /natural skin texture/);
+});

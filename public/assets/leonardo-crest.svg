@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="goldGrad" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2D78C"/>
+      <stop offset="45%" stop-color="#C9A24D"/>
+      <stop offset="100%" stop-color="#8A6420"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="28" y1="20" x2="100" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5C375" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#9A7428" stop-opacity="0.35"/>
+    </linearGradient>
+    <radialGradient id="burgundyVelvet" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#8C1D30"/>
+      <stop offset="65%" stop-color="#5B101D"/>
+      <stop offset="100%" stop-color="#22080D"/>
+    </radialGradient>
+    <linearGradient id="obsidianFrame" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#191316"/>
+      <stop offset="100%" stop-color="#090708"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Obsidian Rounded Crest Plate -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#obsidianFrame)" stroke="url(#goldGrad)" stroke-width="2.5"/>
+
+  <!-- Renaissance Compass Ring -->
+  <circle cx="64" cy="62" r="46" stroke="url(#goldSoft)" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <!-- Gothic Heraldic Shield -->
+  <path d="M64 16 L104 28 V61 C104 88 85 106 64 114 C43 106 24 88 24 61 V28 L64 16 Z"
+        fill="url(#burgundyVelvet)" stroke="url(#goldGrad)" stroke-width="2.75" stroke-linejoin="round"/>
+
+  <!-- Inner Shield Filigree -->
+  <path d="M64 22 L98 32.5 V60.5 C98 84 81.5 99.5 64 107 C46.5 99.5 30 84 30 60.5 V32.5 L64 22 Z"
+        fill="none" stroke="url(#goldSoft)" stroke-width="1"/>
+
+  <!-- Top Crown Diamond & Compass Apex -->
+  <path d="M64 9 L68.5 14.5 L64 20 L59.5 14.5 Z" fill="url(#goldGrad)"/>
+
+  <!-- Intertwined Golden Quill & Renaissance Compass Divider -->
+  <path d="M84 34 L50 86" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M84 34 C76 37 69 44 65 53 L74 51 C79 45 83 39 84 34 Z" fill="url(#goldGrad)" opacity="0.9"/>
+  <path d="M47 90 L53 84 L50 81 L47 90 Z" fill="#F2D78C"/>
+
+  <!-- Ornate Medieval Monogram 'L' -->
+  <path d="M45 40 H58 V43 C54.5 43.5 53.5 45.2 53.5 49.5 V82.5 H68.5 C74 82.5 77 79.5 79.5 72.5 H82.5 L80 87.5 H45 V84.5 C48.2 84 49 82.4 49 78.5 V49.5 C49 45.2 48.2 43.5 45 43 V40 Z"
+        fill="url(#goldGrad)" stroke="#120B0D" stroke-width="0.75" stroke-linejoin="round"/>
+
+  <!-- Subtle Bottom Corner Studs -->
+  <circle cx="37" cy="40" r="1.5" fill="#E5C375"/>
+  <circle cx="91" cy="40" r="1.5" fill="#E5C375"/>
+</svg>

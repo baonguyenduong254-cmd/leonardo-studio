@@ -29,8 +29,8 @@
       phase2AnchorsTab: "Portrait & Hero",
       phase3SceneTab: "Pose & Outfit",
       phase4ArtTab: "Art & Direct",
-      p1Title: "Phase 1 · Create Character Identity",
-      p1Sub: "Define name, adult age, hair, eyes, silhouette & pick or upload a face reference.",
+      p1Title: "Identity",
+      p1Sub: "",
       newCharBtn: "+ New",
       saveCharBtn: "Save to Vault",
       uploadImgBtn: "Upload Face",
@@ -39,15 +39,15 @@
       idHairLabel: "Hair",
       idEyesLabel: "Eyes & Face",
       idSilhouetteLabel: "Body Silhouette",
-      silhouetteHint: "Quick presets or type custom",
+      silhouetteHint: "",
       idVibeLabel: "Fixed Traits / Aesthetic",
       sigOutfitLabel: "Signature Outfit Summary",
-      portraitMarketTitle: "Portrait Supermarket (1,499 CC0 Faces)",
+      portraitMarketTitle: "Portrait Supermarket (1,499 Faces)",
       clearBtn: "Clear",
       loadMoreBtn: "Load More",
-      nextP2AnchorsBtn: "Next: Portrait & Hero Lab →",
-      p2LabTitle: "Phase 2 · Portrait & Hero Lab",
-      p2LabSub: "Lock canonical Portrait (face) and Hero (full-body) anchors before staging or modifying.",
+      nextP2AnchorsBtn: "Next: Portrait & Hero →",
+      p2LabTitle: "Portrait & Hero",
+      p2LabSub: "",
       card2ATitle: "2A · Canonical Portrait",
       card2BTitle: "2B · Canonical Hero Shot",
       compilePortraitBtn: "Compile Portrait",
@@ -56,21 +56,21 @@
       pinHeroBtn: "Pin Upload",
       pinGeneratedBtn: "Pin Generated",
       backP1Btn: "← Identity",
-      openModifyBtn: "Open in Modify Studio →",
-      nextP3SceneBtn: "Skip / Scene Staging →",
-      p2Title: "Phase 3 · Pose, Outfit & Action",
-      p2Sub: "Enter action/desire (EN or VI) and dress the mannequin from Poses & Outfits.",
+      openModifyBtn: "Modify Studio →",
+      nextP3SceneBtn: "Next: Pose & Outfit →",
+      p2Title: "Pose & Outfit",
+      p2Sub: "",
       noBg: "No BG",
-      actionLabel: "Action / Desire (EN or Tiếng Việt)",
+      actionLabel: "Action / Desire (EN or VI)",
       propsLabel: "Props",
       sceneLabel: "Scene / Environment",
       tabPoses: "Poses",
       tabOutfits: "Outfits",
       uploadOutfitBtn: "+ Upload Outfit",
       backP2AnchorsBtn: "← Portrait & Hero",
-      nextP4Btn: "Next: Art Direction & Direct →",
-      p3Title: "Phase 4 · Art Direction & Director",
-      p3Sub: "Choose visual systems & Artistic Intent, then compile the final prompt.",
+      nextP4Btn: "Next: Art Direction →",
+      p3Title: "Art Direction",
+      p3Sub: "",
       modeBasic: "Basic",
       modeAdvanced: "Advanced",
       baseStyleLabel: "Base Style",
@@ -112,8 +112,11 @@
       colabHint: "Colab notebook included: colab/Leonardo_Studio_ComfyUI_Colab.ipynb",
       hfHint: "Free ZeroGPU public inference (no API key required, rate-limited by HF).",
       cfHint: "10,000 Neurons/day free (~170 FLUX images/day).",
+      transpilerTitle: "Prompt Transpiler",
+      transpilePullBtn: "Pull from Studio",
+      transpileRunBtn: "⚡ Transpile for Model",
       genBtn: "✦ Generate Image (0đ)",
-      genPlaceholder: "Generated image will appear here and save to data/uploads/.",
+      genPlaceholder: "Ready to render",
       chatTitle: "Integrated AI Chat",
       customPortBtn: "Custom",
       attachImagesLabel: "Paste Ref Images",
@@ -150,8 +153,8 @@
       phase2AnchorsTab: "Portrait & Hero",
       phase3SceneTab: "Pose & Đồ",
       phase4ArtTab: "Art & Xuất",
-      p1Title: "Phase 1 · Tạo Nhân vật & Silhouette",
-      p1Sub: "Nhập tên, độ tuổi trưởng thành, tóc, mắt, vóc dáng và chọn hoặc tải ảnh khuôn mặt.",
+      p1Title: "Nhân vật & Vóc dáng",
+      p1Sub: "",
       newCharBtn: "+ Tạo mới",
       saveCharBtn: "Lưu vào Kho",
       uploadImgBtn: "Tải ảnh mặt",
@@ -159,39 +162,39 @@
       idAgeLabel: "Độ tuổi (18+)",
       idHairLabel: "Mái tóc",
       idEyesLabel: "Mắt & Gương mặt",
-      idSilhouetteLabel: "Vóc dáng (Silhouette)",
-      silhouetteHint: "Chọn nhanh hoặc tự gõ",
-      idVibeLabel: "Đặc điểm cố định / Phong thái",
-      sigOutfitLabel: "Trang phục gốc đặc trưng",
-      portraitMarketTitle: "Siêu thị Khuôn mặt (1.499 mẫu CC0)",
+      idSilhouetteLabel: "Vóc dáng",
+      silhouetteHint: "",
+      idVibeLabel: "Đặc điểm cố định",
+      sigOutfitLabel: "Trang phục đặc trưng",
+      portraitMarketTitle: "Siêu thị Khuôn mặt (1.499 mẫu)",
       clearBtn: "Bỏ chọn",
       loadMoreBtn: "Tải thêm",
-      nextP2AnchorsBtn: "Tiếp: Portrait & Hero Lab →",
-      p2LabTitle: "Phase 2 · Portrait & Hero Lab",
-      p2LabSub: "Chốt cặp ảnh gốc chuẩn: Portrait (khóa mặt) & Hero (khóa toàn thân) trước khi dựng cảnh hoặc Modify.",
+      nextP2AnchorsBtn: "Tiếp: Portrait & Hero →",
+      p2LabTitle: "Portrait & Hero",
+      p2LabSub: "",
       card2ATitle: "2A · Portrait Chuẩn",
       card2BTitle: "2B · Hero Shot Chuẩn",
-      compilePortraitBtn: "Tạo Prompt Portrait",
-      compileHeroBtn: "Tạo Prompt Hero",
-      pinPortraitBtn: "Chốt ảnh tải lên",
-      pinHeroBtn: "Chốt ảnh tải lên",
+      compilePortraitBtn: "Tạo Portrait",
+      compileHeroBtn: "Tạo Hero",
+      pinPortraitBtn: "Chốt ảnh lên",
+      pinHeroBtn: "Chốt ảnh lên",
       pinGeneratedBtn: "Chốt ảnh vừa vẽ",
       backP1Btn: "← Nhân vật",
-      openModifyBtn: "Mở trong Modify Studio →",
-      nextP3SceneBtn: "Bỏ qua / Dựng cảnh →",
-      p2Title: "Phase 3 · Pose, Trang phục & Hành động",
-      p2Sub: "Nhập hành động / mong muốn (Anh hoặc Việt) và gắn Pose & Trang phục cho Mannequin.",
+      openModifyBtn: "Mở Modify Studio →",
+      nextP3SceneBtn: "Tiếp: Pose & Đồ →",
+      p2Title: "Pose & Trang phục",
+      p2Sub: "",
       noBg: "Tách nền",
-      actionLabel: "Hành động / Mong muốn (Anh hoặc Tiếng Việt)",
-      propsLabel: "Đạo cụ (Props)",
-      sceneLabel: "Bối cảnh (Scene)",
+      actionLabel: "Hành động / Mong muốn",
+      propsLabel: "Đạo cụ",
+      sceneLabel: "Bối cảnh",
       tabPoses: "Kho Pose",
       tabOutfits: "Trang phục",
       uploadOutfitBtn: "+ Tải trang phục",
       backP2AnchorsBtn: "← Portrait & Hero",
-      nextP4Btn: "Tiếp: Art Direction & Xuất →",
-      p3Title: "Phase 4 · Art Direction & Đạo diễn Prompt",
-      p3Sub: "Chọn 7 hệ thống hình ảnh & Định hướng Nghệ thuật, sau đó tổng hợp prompt cuối.",
+      nextP4Btn: "Tiếp: Art Direction →",
+      p3Title: "Art Direction",
+      p3Sub: "",
       modeBasic: "Cơ bản",
       modeAdvanced: "Nâng cao",
       baseStyleLabel: "Phong cách",
@@ -233,8 +236,11 @@
       colabHint: "Colab notebook sẵn có: colab/Leonardo_Studio_ComfyUI_Colab.ipynb",
       hfHint: "ZeroGPU miễn phí công khai (không cần API key, có giới hạn lượt/ngày).",
       cfHint: "Miễn phí 10,000 Neurons/ngày (~170 ảnh FLUX/ngày).",
+      transpilerTitle: "Chuyển hóa Prompt",
+      transpilePullBtn: "Lấy từ Studio",
+      transpileRunBtn: "⚡ Chuyển hóa cho Model",
       genBtn: "✦ Tạo Ảnh Ngay (0đ)",
-      genPlaceholder: "Ảnh tạo ra sẽ hiển thị tại đây và tự lưu vào data/uploads/.",
+      genPlaceholder: "Sẵn sàng tạo ảnh",
       chatTitle: "Chat AI Tích hợp",
       customPortBtn: "Cổng riêng",
       attachImagesLabel: "Dán ảnh Ref",
@@ -1745,6 +1751,39 @@
     document.querySelectorAll("[data-dock-tab]").forEach(function (b) { b.addEventListener("click", function () { switchDockTab(b.getAttribute("data-dock-tab")); }); });
     document.querySelectorAll("[data-gen-provider]").forEach(function (b) { b.addEventListener("click", function () { switchGenProvider(b.getAttribute("data-gen-provider")); }); });
     $("btn-comfy-connect").addEventListener("click", connectComfyUi);
+    if ($("btn-transpile-pull")) {
+      $("btn-transpile-pull").addEventListener("click", function () {
+        if ($("transpile-raw-input") && $("prompt-preview")) {
+          $("transpile-raw-input").value = $("prompt-preview").value.trim();
+        }
+      });
+    }
+    if ($("btn-transpile-run")) {
+      $("btn-transpile-run").addEventListener("click", function () {
+        if (!window.LeonardoModelCompiler || !$("transpile-raw-input")) return;
+        var raw = $("transpile-raw-input").value.trim() || ($("prompt-preview") ? $("prompt-preview").value.trim() : "");
+        if (!raw) {
+          showToast(lang === "vi" ? "Nhập prompt văn xuôi trước." : "Enter a prose prompt first.");
+          return;
+        }
+        var fam = ($("target-model-family") && $("target-model-family").value) || "sdxl_photoreal";
+        var tier = ($("render-quality-tier") && $("render-quality-tier").value) || "balanced";
+        var intentSel = ($("artistic-intent-select") && $("artistic-intent-select").value) || "auto";
+        var out = window.LeonardoModelCompiler.translatePromptForModel(raw, fam, {
+          qualityTier: tier,
+          artisticIntent: intentSel,
+        });
+        if ($("prompt-preview")) $("prompt-preview").value = out.positivePrompt;
+        if ($("gen-neg")) $("gen-neg").value = out.negativePrompt || "";
+        if ($("transpile-token-badge")) {
+          $("transpile-token-badge").textContent = out.tokenEstimate + " / 75 tokens · " + out.clipChunks + (out.clipChunks === 1 ? " chunk" : " chunks");
+        }
+        if ($("transpile-rules")) {
+          $("transpile-rules").textContent = (out.appliedRules || []).join(" · ");
+        }
+        showToast(lang === "vi" ? "Đã chuyển hóa prompt sang mã " + fam + " ✓" : "Transpiled prompt for " + fam + " ✓");
+      });
+    }
     $("btn-generate-img").addEventListener("click", generateDirectImage);
     $("btn-gen-save-hist").addEventListener("click", function () {
       if (!lastGeneratedUrl) return;
